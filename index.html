@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kev">
+<meta name="theme-color" content="#0c081a">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Kev</title>
+<style>
+  :root {
+    --bg: #0c081a; --ink: #f0ecff; --muted: #a096c8; --card: #1e1838; --line: #2e2650;
+    --mine1: #5b37b4; --mine2: #7d3aa6; --theirs1: #f1ecff; --theirs2: #e3efff; --theirs-ink: #221840;
+    --good: #82e8b2; --bad: #ff6e8c; --vh: 100vh;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font: 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
+  body { overflow: hidden; }
+  #app { position: fixed; inset: 0 0 auto 0; height: var(--vh); display: flex; flex-direction: column;
+    background: radial-gradient(120% 60% at 15% 0%, #241544 0%, transparent 60%),
+                radial-gradient(90% 50% at 100% 100%, #14203f 0%, transparent 60%), var(--bg); }
+  header { flex: none; display: flex; align-items: center; gap: 12px;
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px; border-bottom: 1px solid var(--line);
+    background: rgba(12, 8, 26, .82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .orb { width: 42px; height: 42px; border-radius: 50%; flex: none; position: relative;
+    background: radial-gradient(circle at 32% 28%, #fff 0 9%, transparent 10%),
+      conic-gradient(from 200deg, #ff9ad5, #9ab8ff, #8ff0d0, #ffe38a, #ff9ad5);
+    box-shadow: inset 0 0 0 3px rgba(40, 20, 80, .35), 0 0 18px rgba(160, 120, 255, .35);
+    animation: spin 9s linear infinite; }
+  @keyframes spin { to { filter: hue-rotate(360deg); } }
+  .who { flex: 1; min-width: 0; }
+  .who b { display: block; font-size: 19px; letter-spacing: -.01em; }
+  .who small { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #6e6490; display: inline-block; }
+  .dot.on { background: var(--good); box-shadow: 0 0 6px var(--good); }
+  .iconbtn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #4a3d80; background: var(--card);
+    color: var(--ink); font-size: 18px; display: grid; place-items: center; }
+  #banner { flex: none; margin: 10px 12px 0; padding: 10px 12px; border-radius: 14px; background: #1c1636;
+    border: 1px solid #3c2f6c; font-size: 14px; color: #d6d0f0; display: flex; gap: 10px; align-items: center; }
+  #banner button { margin-left: auto; background: none; border: 0; color: var(--muted); font-size: 20px; }
+  #list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 12px 10px; }
+  .day { text-align: center; color: var(--muted); font-size: 12px; margin: 14px 0 8px; }
+  .row { display: flex; flex-direction: column; margin: 3px 0; }
+  .row.mine { align-items: flex-end; }
+  .bubble { max-width: 78%; padding: 9px 13px; border-radius: 20px; white-space: pre-wrap; word-wrap: break-word;
+    overflow-wrap: anywhere; font-size: 16px; }
+  .theirs .bubble { background: linear-gradient(135deg, var(--theirs1), var(--theirs2) 60%, #ffeaf6);
+    color: var(--theirs-ink); border-bottom-left-radius: 6px; }
+  .mine .bubble { background: linear-gradient(135deg, var(--mine1), var(--mine2)); color: #fff;
+    border-bottom-right-radius: 6px; box-shadow: 0 0 0 1px rgba(255, 190, 240, .25) inset; }
+  .note { font-size: 11.5px; color: var(--muted); margin: 3px 6px 6px; }
+  .note.bad { color: var(--bad); }
+  .empty { text-align: center; color: var(--muted); margin-top: 30vh; font-size: 15px; }
+  footer { flex: none; display: flex; gap: 8px; align-items: flex-end;
+    padding: 8px 10px calc(env(safe-area-inset-bottom, 0px) + 8px); border-top: 1px solid var(--line);
+    background: rgba(12, 8, 26, .9); }
+  #box { flex: 1; min-width: 0; resize: none; max-height: 140px; border-radius: 20px; border: 1px solid #4a3d80;
+    background: #160f2c; color: var(--ink); font: inherit; font-size: 16px; padding: 9px 14px; outline: none; }
+  #box::placeholder { color: #7f74a8; }
+  #send { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; font-size: 20px; color: #1a1030;
+    background: conic-gradient(from 210deg, #ffb3e0, #a9c4ff, #9df3d6, #ffe7a0, #ffb3e0); font-weight: 700; }
+  #send:disabled { opacity: .35; }
+  .sheet { position: fixed; inset: 0; background: rgba(6, 3, 14, .72); display: flex; align-items: flex-end;
+    justify-content: center; z-index: 5; }
+  .sheet[hidden] { display: none; }
+  .card { width: 100%; max-width: 520px; background: #18122e; border: 1px solid #3c2f6c; border-bottom: 0;
+    border-radius: 24px 24px 0 0; padding: 22px 20px calc(env(safe-area-inset-bottom, 0px) + 20px); }
+  .card h2 { margin: 0 0 6px; font-size: 21px; letter-spacing: -.01em; }
+  .card p { margin: 6px 0 12px; color: #cfc8ec; font-size: 15px; }
+  .card ol { padding-left: 22px; margin: 8px 0 14px; color: #dcd6f4; font-size: 15px; }
+  .card li { margin: 8px 0; }
+  .card input { width: 100%; font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 14px;
+    border: 1px solid #4a3d80; background: #100a22; color: var(--ink); outline: none; }
+  .btn { display: block; width: 100%; margin-top: 12px; padding: 13px; border-radius: 16px; border: 0;
+    font: inherit; font-weight: 650; font-size: 16px; color: #1a1030; text-align: center; text-decoration: none;
+    background: linear-gradient(90deg, #ffb3e0, #a9c4ff, #9df3d6); }
+  .btn.ghost { background: #241c44; color: var(--ink); border: 1px solid #4a3d80; }
+  .topic { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+  .topic code { flex: 1; min-width: 0; overflow-wrap: anywhere; background: #100a22; border: 1px solid #3c2f6c;
+    padding: 8px 10px; border-radius: 10px; font-size: 13.5px; color: #e8e2ff; user-select: all; -webkit-user-select: all; }
+  .topic button { flex: none; padding: 9px 12px; border-radius: 10px; border: 1px solid #4a3d80; background: #241c44;
+    color: var(--ink); font: inherit; font-size: 14px; }
+  .fine { font-size: 13px !important; color: var(--muted) !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="orb" aria-hidden="true"></div>
+    <div class="who"><b>Kev</b><small><span class="dot" id="dot"></span><span id="status">Connecting…</span></small></div>
+    <button class="iconbtn" id="bell" aria-label="Notifications">&#128276;</button>
+  </header>
+  <div id="banner" hidden><span>Tap <b>Share</b> then <b>Add to Home Screen</b> so this opens like an app.</span><button id="banner-x" aria-label="Hide">&times;</button></div>
+  <main id="list" aria-live="polite"></main>
+  <footer>
+    <textarea id="box" rows="1" placeholder="Message Kev" maxlength="1500"></textarea>
+    <button id="send" aria-label="Send" disabled>&#8593;</button>
+  </footer>
+</div>
+
+<div class="sheet" id="sheet-nokey" hidden><div class="card">
+  <h2>Open this from Kev's Pi</h2>
+  <p>This chat only opens from the pairing code. On Kev's Pi, open <b>Messages</b>, tap the little code button, and scan it with your iPhone camera.</p>
+</div></div>
+
+<div class="sheet" id="sheet-name" hidden><div class="card">
+  <h2>What should Kev see you as?</h2>
+  <p>Your name shows on his screen when you message him.</p>
+  <input id="name-in" maxlength="24" autocomplete="nickname" placeholder="Your name">
+  <button class="btn" id="name-ok">Save</button>
+</div></div>
+
+<div class="sheet" id="sheet-alerts" hidden><div class="card">
+  <h2>Get a notification when Kev writes</h2>
+  <ol>
+    <li>Install the free <b>ntfy</b> app.<a class="btn ghost" href="https://apps.apple.com/app/id1625396347" target="_blank" rel="noopener">Open the App Store</a></li>
+    <li>Open ntfy, tap <b>+</b>, and paste this topic name (leave the server as it is):
+      <div class="topic"><code id="alert-topic"></code><button id="copy">Copy</button></div></li>
+    <li>Allow notifications when it asks.</li>
+  </ol>
+  <p class="fine">The alert only says Kev sent you a message, never the words. They stay scrambled until they reach this page.</p>
+  <button class="btn" id="alerts-done">Done</button>
+  <button class="btn ghost" id="rename">Change my name</button>
+</div></div>
+
+<script src="chatcrypto.js"></script>
+<script>
+(async function () {
+  const $ = (id) => document.getElementById(id);
+  const HASH = new URLSearchParams(location.hash.slice(1));
+  const RELAY = (HASH.get("relay") || "https://ntfy.sh").replace(/\/$/, "");
+  const MAX_BYTES = 2000, RESEND_AFTER = 6 * 3600e3, LATE = 30 * 60e3;
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } },
+  };
+  function fitHeight() {                       // keep the typing bar above the iPhone keyboard
+    const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    document.documentElement.style.setProperty("--vh", h + "px");
+    window.scrollTo(0, 0);
+  }
+  fitHeight();
+  if (window.visualViewport) visualViewport.addEventListener("resize", fitHeight);
+
+  let keyStr = HASH.get("k") || store.get("kc_key", null);
+  if (!keyStr) { $("sheet-nokey").hidden = false; return; }
+  let KEY;
+  try { KEY = KC.unb64u(keyStr); if (KEY.length !== 32) throw 0; } catch (e) { $("sheet-nokey").hidden = false; return; }
+  store.set("kc_key", keyStr);
+  const [CHAT, ALERT] = await KC.topics(KEY);
+  const P = "kc:" + CHAT + ":";
+  let msgs = store.get(P + "msgs", []);
+  let since = store.get(P + "since", "all");
+  let name = store.get(P + "name", "");
+  let ackIds = [], ackTimer = null, es = null, online = false;
+  const save = () => { store.set(P + "msgs", msgs.slice(-500)); store.set(P + "since", since); };
+
+  // ---------- drawing the conversation ----------
+  const list = $("list");
+  function when(ts) { return new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+  function dayOf(ts) {
+    const d = new Date(ts), t = new Date(); const a = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const b = new Date(t.getFullYear(), t.getMonth(), t.getDate()); const n = Math.round((b - a) / 864e5);
+    return n === 0 ? "Today" : n === 1 ? "Yesterday" : d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  }
+  function statusOf(m) {
+    if (m.status === "delivered") return ["Delivered", false];
+    if (m.status === "failed") return ["Not sent. Tap to try again", true];
+    if (m.status === "sending") return ["Sending…", false];
+    if (Date.now() - (m.last || m.ts) > LATE) return ["Not delivered yet. Kev's Pi may be off", true];
+    return ["Sent", false];
+  }
+  function render() {
+    const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+    list.textContent = "";
+    if (!msgs.length) {
+      const e = document.createElement("div"); e.className = "empty"; e.textContent = "No messages yet. Say hi to Kev! \u{1F49C}";
+      list.appendChild(e);
+    }
+    let lastDay = null;
+    const lastMine = msgs.map(m => m.from).lastIndexOf("you");
+    msgs.forEach((m, i) => {
+      const day = dayOf(m.ts);
+      if (day !== lastDay) { const d = document.createElement("div"); d.className = "day"; d.textContent = day; list.appendChild(d); lastDay = day; }
+      const mine = m.from === "you";
+      const row = document.createElement("div"); row.className = "row " + (mine ? "mine" : "theirs");
+      const b = document.createElement("div"); b.className = "bubble"; b.textContent = m.text; row.appendChild(b);
+      const note = document.createElement("div"); note.className = "note";
+      let txt = when(m.ts);
+      if (mine && (i === lastMine || m.status === "failed")) {
+        const [s, bad] = statusOf(m); txt += " · " + s; if (bad) note.classList.add("bad");
+      }
+      note.textContent = txt; row.appendChild(note);
+      if (mine && m.status === "failed") row.addEventListener("click", () => post(m));
+      list.appendChild(row);
+    });
+    if (nearBottom) list.scrollTop = list.scrollHeight;
+  }
+  function setOnline(on) {
+    online = on; $("dot").classList.toggle("on", on);
+    $("status").textContent = on ? "Private · only you two" : "Connecting…";
+  }
+
+  // ---------- the relay ----------
+  async function publish(obj) {
+    const r = await fetch(RELAY + "/" + CHAT, { method: "POST", body: await KC.seal(KEY, obj), headers: { "Content-Type": "text/plain" } });
+    if (!r.ok) throw new Error("relay " + r.status);
+  }
+  let chain = Promise.resolve();
+  function handle(ev) { chain = chain.then(() => handleNow(ev)).catch(() => { }); }
+  async function handleNow(ev) {
+    if (!ev || ev.event !== "message") return;
+    since = ev.id || since;
+    const o = await KC.unseal(KEY, ev.message);
+    if (!o) { save(); return; }
+    const kind = o.kind || "msg";
+    if (o.from === "kev" && kind === "msg" && o.id && typeof o.text === "string") {
+      if (!msgs.find(m => m.id === o.id)) {
+        msgs.push({ id: String(o.id).slice(0, 40), from: "kev", text: o.text.slice(0, 1500), ts: +o.ts || Date.now(), status: "received" });
+        msgs.sort((a, b) => a.ts - b.ts);
+      }
+      ackIds.push(o.id); clearTimeout(ackTimer); ackTimer = setTimeout(sendAcks, 1500);
+    } else if (o.from === "kev" && kind === "ack") {
+      (o.ids || []).forEach(id => { const m = msgs.find(x => x.id === id && x.from === "you"); if (m) m.status = "delivered"; });
+    } else if (o.from === "you" && kind === "msg") {
+      const m = msgs.find(x => x.id === o.id); if (m && (m.status === "sending" || m.status === "failed")) m.status = "sent";
+    }
+    save(); render();
+  }
+  async function sendAcks() {
+    if (!ackIds.length) return;
+    const ids = ackIds.splice(0, 30);
+    try { await publish({ kind: "ack", from: "you", name, ids }); } catch (e) { ackIds.unshift(...ids); }
+  }
+  async function poll() {
+    try {
+      const r = await fetch(RELAY + "/" + CHAT + "/json?poll=1&since=" + encodeURIComponent(since || "all"));
+      if (!r.ok) throw 0;
+      (await r.text()).split("\n").filter(Boolean).forEach(l => { try { handle(JSON.parse(l)); } catch (e) { } });
+      setOnline(true);
+    } catch (e) { setOnline(false); }
+    await chain;
+  }
+  function stream() {
+    if (es) es.close();
+    es = new EventSource(RELAY + "/" + CHAT + "/sse?since=" + encodeURIComponent(since || "all"));
+    es.onopen = () => setOnline(true);
+    es.onmessage = (e) => { try { handle(JSON.parse(e.data)); } catch (x) { } };
+    es.onerror = () => setOnline(false);
+  }
+  async function post(m) {
+    m.status = "sending"; m.tries = (m.tries || 0) + 1; m.last = Date.now(); save(); render();
+    try { await publish({ kind: "msg", id: m.id, from: "you", name, text: m.text, ts: m.ts }); if (m.status === "sending") m.status = "sent"; }
+    catch (e) { m.status = "failed"; }
+    save(); render();
+  }
+  function resendOld() {
+    const now = Date.now();
+    msgs.filter(m => m.from === "you" && (m.status === "failed" ||
+      (m.status === "sent" && now - (m.last || m.ts) > RESEND_AFTER && (m.tries || 1) <= 3))).forEach(post);
+  }
+  async function wake() { await poll(); stream(); resendOld(); render(); }
+
+  // ---------- typing ----------
+  const box = $("box"), send = $("send");
+  function grow() { box.style.height = "auto"; box.style.height = Math.min(140, box.scrollHeight) + "px"; send.disabled = !box.value.trim(); }
+  box.addEventListener("input", grow);
+  send.addEventListener("click", () => {
+    let text = box.value.trim(); if (!text) return;
+    while (new TextEncoder().encode(text).length > MAX_BYTES) text = text.slice(0, -1);
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join("");
+    const m = { id, from: "you", text, ts: Date.now(), status: "sending" };
+    msgs.push(m); box.value = ""; grow(); list.scrollTop = list.scrollHeight; post(m); box.focus();
+  });
+
+  // ---------- setup sheets ----------
+  $("alert-topic").textContent = ALERT;
+  $("copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(ALERT); $("copy").textContent = "Copied"; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents($("alert-topic")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+  });
+  $("bell").addEventListener("click", () => { $("sheet-alerts").hidden = false; });
+  $("alerts-done").addEventListener("click", () => { $("sheet-alerts").hidden = true; store.set(P + "alerts", true); });
+  $("rename").addEventListener("click", () => { $("sheet-alerts").hidden = true; $("name-in").value = name; $("sheet-name").hidden = false; });
+  $("name-ok").addEventListener("click", async () => {
+    const v = $("name-in").value.trim().slice(0, 24); if (!v) return;
+    const first = !name; name = v; store.set(P + "name", name); $("sheet-name").hidden = true;
+    try { await publish({ kind: "hello", from: "you", name }); } catch (e) { }
+    if (first && !store.get(P + "alerts", false)) $("sheet-alerts").hidden = false;
+  });
+  const standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  if (!standalone && !store.get("kc_banner_hidden", false)) $("banner").hidden = false;
+  $("banner-x").addEventListener("click", () => { $("banner").hidden = true; store.set("kc_banner_hidden", true); });
+
+  render();
+  list.scrollTop = list.scrollHeight;
+  if (!name) $("sheet-name").hidden = false;
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") wake(); else if (es) es.close(); });
+  setInterval(render, 60e3);                     // "Not delivered yet" appears on its own after a while
+  wake();
+})();
+</script>
+</body>
+</html>
