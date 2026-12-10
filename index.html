@@ -449,7 +449,7 @@
       const got = photoParts[o.id] = photoParts[o.id] || {}; got[o.i] = o.data;
       if (Object.keys(got).length === o.n) {
         let all = ""; for (let i = 0; i < o.n; i++) all += got[i] || "";
-        photo = "data:image/jpeg;base64," + all; store.set(P + "photo", photo); renderReqs();
+        photo = "data:image/jpeg;base64," + all; store.set(P + "photo", photo); store.set(P + "photoId", o.id); renderReqs();
       }
     } else if (o.from === "kev" && kind === "vapid" && typeof o.key === "string") {
       store.set(P + "vapid", o.key); pushUI();
@@ -562,7 +562,8 @@
   setInterval(render, 60e3);                     // "Not delivered yet" appears on its own after a while
   await wake();
   if (canPush && !store.get(P + "vapid", null)) publish({ kind: "push-req", from: "you", name }).catch(() => { });
-  if (!photo) publish({ kind: "photo-req", from: "you", name }).catch(() => { });
+  // ask for Kev's photo if it's missing or the Pi has a newer one (the Pi only answers when they differ)
+  publish({ kind: "photo-req", from: "you", name, have: photo ? store.get(P + "photoId", null) : null }).catch(() => { });
 })();
 </script>
 </body>
