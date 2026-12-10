@@ -6,7 +6,7 @@ self.addEventListener("push", (e) => {
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(d.title || "Kev", {
     body: d.body || "Sent you a message", tag: d.tag || "kev-chat", renotify: true,
-    icon: "icon-192.png", badge: "icon-192.png", data: { open: d.tag === "kev-request" ? "requests" : "chat" },
+    icon: "icon-192.png", badge: "icon-192.png", data: { open: d.tag === "kev-request" ? "requests" : d.tag === "kev-pool" ? "games" : "chat" },
   }));
 });
 self.addEventListener("notificationclick", (e) => {          // a request opens the Requests tab, a message the chat

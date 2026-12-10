@@ -106,7 +106,7 @@
     background: linear-gradient(transparent, rgba(0, 0, 0, .85) 30%); text-align: center; color: #fff; }
   /* ---------- the bottom tabs ---------- */
   footer { padding-bottom: 8px; }
-  footer[hidden], #list[hidden], #reqs[hidden] { display: none; }
+  footer[hidden], #list[hidden], #reqs[hidden], #games[hidden] { display: none; }
   #tabs { flex: none; display: flex; border-top: 1px solid var(--line); background: rgba(12, 8, 26, .96);
     padding: 6px 8px calc(env(safe-area-inset-bottom, 0px) + 4px); }
   #tabs button { flex: 1; background: none; border: 0; color: #8e84b8; font: inherit; font-size: 11.5px; font-weight: 600;
@@ -140,6 +140,30 @@
   .req.done .req-check { background: #e2457c; }
   .req.done .req-check svg { opacity: 1; transform: scale(1); }
   .req.done .req-title, .req.done .req-details { opacity: .55; }
+  /* ---------- Games: 8-ball pool ---------- */
+  #games { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 10px 6px; }
+  #pool-head { flex: none; display: flex; align-items: center; gap: 8px; }
+  .pl { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 14px;
+    background: #17112d; border: 1px solid #2e2650; transition: .2s; }
+  .pl.right { flex-direction: row-reverse; text-align: right; }
+  .pl.on { border-color: #9df3d6; box-shadow: 0 0 0 1px #9df3d6 inset, 0 0 14px rgba(157, 243, 214, .25); }
+  .pl-pic { width: 34px; height: 34px; flex: none; border-radius: 9px; object-fit: cover; background: #c93a7b;
+    display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 15px; }
+  .pl-txt { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .pl-name { font-weight: 700; font-size: 14px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl-balls { display: flex; gap: 2px; flex-wrap: wrap; min-height: 11px; }
+  .pl.right .pl-balls { justify-content: flex-end; }
+  .chip { width: 11px; height: 11px; border-radius: 50%; box-shadow: inset -1px -1px 2px rgba(0, 0, 0, .35); }
+  .pl-grp { color: var(--muted); font-size: 11.5px; line-height: 1.1; }
+  #pool-turn { flex: none; text-align: center; margin: 8px 0 2px; font-weight: 700; font-size: 15px; color: #f3c8ff; min-height: 20px; }
+  #pool-turn.fail { color: var(--bad); text-decoration: underline; }
+  #pool-wrap { flex: 1; min-height: 0; position: relative; }
+  #pool { position: absolute; inset: 0; touch-action: none; display: block; }
+  #pool-foot { flex: none; display: flex; align-items: center; gap: 10px; padding-top: 4px; }
+  #pool-last { flex: 1; min-width: 0; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #pool-new { flex: none; border: 1px solid #4a3d80; background: #241c44; color: var(--ink); border-radius: 12px;
+    font: inherit; font-size: 13.5px; font-weight: 600; padding: 7px 12px; }
+  #pool-new.hot { background: linear-gradient(90deg, #ffb3e0, #a9c4ff, #9df3d6); color: #1a1030; border: 0; }
   .req-divider { color: var(--muted); font-size: 12px; text-align: center; margin: 6px 0 12px; }
 </style>
 </head>
@@ -153,6 +177,15 @@
   <div id="banner" hidden><span>Tap <b>Share</b> then <b>Add to Home Screen</b>, then open the chat from there. That's where notifications work.</span><button id="banner-x" aria-label="Hide">&times;</button></div>
   <main id="list" aria-live="polite"></main>
   <main id="reqs" hidden aria-live="polite"></main>
+  <main id="games" hidden>
+    <div id="pool-head">
+      <div class="pl" id="pl-me"><div class="pl-pic" id="pic-me">Y</div><div class="pl-txt"><span class="pl-name">You</span><span class="pl-grp" id="grp-me">8-ball</span><div class="pl-balls" id="balls-me"></div></div></div>
+      <div class="pl right" id="pl-them"><div class="pl-pic" id="pic-them">K</div><div class="pl-txt"><span class="pl-name">Kev</span><span class="pl-grp" id="grp-them">&nbsp;</span><div class="pl-balls" id="balls-them"></div></div></div>
+    </div>
+    <div id="pool-turn"></div>
+    <div id="pool-wrap"><canvas id="pool" aria-label="Pool table"></canvas></div>
+    <div id="pool-foot"><span id="pool-last"></span><button id="pool-new">New game</button></div>
+  </main>
   <footer>
     <textarea id="box" rows="1" placeholder="Message Kev" maxlength="1500"></textarea>
     <button id="send" aria-label="Send" disabled>&#8593;</button>
@@ -160,6 +193,7 @@
   <nav id="tabs">
     <button id="tab-chat" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-9l-5 3.5v-3.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z"/></svg>Chat<span class="badge" id="chat-badge" hidden></span></button>
     <button id="tab-reqs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M12 16.2s-4.6-2.7-4.6-5.6c0-1.4 1.1-2.4 2.3-2.4.9 0 1.7.5 2.3 1.3.6-.8 1.4-1.3 2.3-1.3 1.2 0 2.3 1 2.3 2.4 0 2.9-4.6 5.6-4.6 5.6z" fill="currentColor" stroke="none"/></svg>Requests<span class="badge" id="req-badge" hidden></span></button>
+    <button id="tab-games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="11" r="3.6" fill="currentColor" stroke="none"/><text x="12" y="12.4" text-anchor="middle" font-size="4.6" font-weight="800" fill="#0c081a" stroke="none" font-family="Helvetica, Arial, sans-serif">8</text></svg>Games<span class="badge" id="game-badge" hidden></span></button>
   </nav>
 </div>
 
@@ -211,6 +245,7 @@
 </div></div>
 
 <script src="chatcrypto.js"></script>
+<script src="pool.js"></script>
 <script>
 (async function () {
   const $ = (id) => document.getElementById(id);
@@ -334,7 +369,8 @@
   let reqs = store.get(P + "reqs", []);
   let photo = store.get(P + "photo", null);
   const photoParts = {};
-  let tab = (HASH.get("open") || store.get("kc_tab", "chat")) === "requests" ? "requests" : "chat";
+  const TABS = ["chat", "requests", "games"];
+  let tab = TABS.includes(HASH.get("open")) ? HASH.get("open") : TABS.includes(store.get("kc_tab", "chat")) ? store.get("kc_tab", "chat") : "chat";
   const saveReqs = () => store.set(P + "reqs", reqs.slice(-200));
   const HEART = '<svg viewBox="0 0 24 22"><path d="M12 21.2S1.5 14.6 1.5 7.4C1.5 3.9 4.2 1.5 7.1 1.5c2.1 0 3.9 1.1 4.9 2.8 1-1.7 2.8-2.8 4.9-2.8 2.9 0 5.6 2.4 5.6 5.9 0 7.2-10.5 13.8-10.5 13.8z" fill="#f0457e"/></svg>';
   const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.4 4.4L19 7.4"/></svg>';
@@ -403,15 +439,60 @@
   function showTab(t) {
     tab = t; store.set("kc_tab", t);
     $("list").hidden = t !== "chat"; document.querySelector("footer").hidden = t !== "chat"; reqsEl.hidden = t !== "requests";
+    $("games").hidden = t !== "games";
+    $("banner").hidden = !(!standalone && !store.get("kc_banner_hidden", false)) || t === "games";   // the table needs the room
     $("tab-chat").classList.toggle("on", t === "chat"); $("tab-reqs").classList.toggle("on", t === "requests");
-    if (t === "requests") { renderReqs(); saveReqs(); } else { list.scrollTop = list.scrollHeight; }
+    $("tab-games").classList.toggle("on", t === "games");
+    if (t === "requests") { renderReqs(); saveReqs(); } else if (t === "chat") { list.scrollTop = list.scrollHeight; }
+    pool.show(t === "games" && document.visibilityState === "visible"); poolUI();
     chatBadge();
   }
   $("tab-chat").addEventListener("click", () => showTab("chat"));
   $("tab-reqs").addEventListener("click", () => showTab("requests"));
+  $("tab-games").addEventListener("click", () => showTab("games"));
   if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => {   // a notification was tapped
-    if (e.data && (e.data.open === "requests" || e.data.open === "chat")) showTab(e.data.open);
+    if (e.data && TABS.includes(e.data.open)) showTab(e.data.open);
   });
+
+  // ---------- games: 8-ball pool with Kev, a shot at a time ----------
+  const PE = window.PoolEngine;
+  const pool = window.PoolUI({
+    canvas: $("pool"), wrap: $("pool-wrap"), me: "you", them: "Kev",
+    load: () => store.get(P + "pool", null),
+    save: (g) => store.set(P + "pool", g),
+    send: (m) => publish(Object.assign({}, m, { name })),
+    onChange: () => poolUI(),
+  });
+  function chips(el, grp, s) {
+    el.textContent = "";
+    if (!grp) return;
+    const ids = s.b.map((b) => b[0]).filter((i) => PE.groupOf(i) === grp).sort((a, b) => a - b);
+    const COL = { 1: "#f6c21c", 2: "#1d55c9", 3: "#e0312f", 4: "#6a2fa0", 5: "#f47b20", 6: "#14874f", 7: "#8b2323" };
+    for (const i of ids) {
+      const c = document.createElement("span"); c.className = "chip"; const col = COL[i > 8 ? i - 8 : i];
+      c.style.background = i > 8 ? "linear-gradient(#f7f3ea 0 28%, " + col + " 28% 72%, #f7f3ea 72%)" : col; el.appendChild(c);
+    }
+    if (!ids.length) { const c = document.createElement("span"); c.className = "chip"; c.style.background = "#121212"; el.appendChild(c); }
+  }
+  function poolUI() {
+    const g = pool.game, s = g.state, st = pool.status();
+    $("pool-turn").textContent = st.turn; $("pool-turn").classList.toggle("fail", !!st.fail);
+    $("pl-me").classList.toggle("on", st.who === "me" && !st.over); $("pl-them").classList.toggle("on", st.who === "them" && !st.over);
+    $("grp-me").textContent = s.g.you ? s.g.you[0].toUpperCase() + s.g.you.slice(1) : g.gid ? "Open table" : "8-ball";
+    $("grp-them").textContent = s.g.kev ? s.g.kev[0].toUpperCase() + s.g.kev.slice(1) : "\u00a0";
+    chips($("balls-me"), s.g.you, s); chips($("balls-them"), s.g.kev, s);
+    $("pool-last").textContent = pool.lastLine();
+    const nb = $("pool-new"); nb.textContent = pool.newArmed() ? "Tap again to start over" : "New game"; nb.classList.toggle("hot", !!st.over);
+    const pic = $("pic-them");
+    if (photo && pic.tagName !== "IMG") { const im = document.createElement("img"); im.className = "pl-pic"; im.alt = "Kev"; im.src = photo; im.id = "pic-them"; pic.replaceWith(im); }
+    else if (photo && pic.getAttribute("src") !== photo) pic.src = photo;
+    $("pic-me").textContent = (name || "You").slice(0, 1).toUpperCase();
+    const mine = pool.myTurnWaiting() && tab !== "games";
+    $("game-badge").hidden = !mine; $("game-badge").textContent = "1";
+  }
+  $("pool-new").addEventListener("click", () => pool.newGame());
+  if (HASH.get("relay")) window.__pool = pool;                 // (test hook, only with a test relay)
+  $("pool-turn").addEventListener("click", () => { if (pool.status().fail) pool.retry(); });
 
   // ---------- the relay ----------
   async function publish(obj) {
@@ -451,6 +532,8 @@
         let all = ""; for (let i = 0; i < o.n; i++) all += got[i] || "";
         photo = "data:image/jpeg;base64," + all; store.set(P + "photo", photo); store.set(P + "photoId", o.id); renderReqs();
       }
+    } else if (kind === "pool" && (o.from === "kev" || o.from === "you")) {
+      pool.receive(o);
     } else if (o.from === "kev" && kind === "vapid" && typeof o.key === "string") {
       store.set(P + "vapid", o.key); pushUI();
     } else if (o.from === "kev" && kind === "push-ok") {
@@ -549,7 +632,7 @@
     try { await publish({ kind: "hello", from: "you", name }); } catch (e) { }
     if (first) { pushUI(); $("sheet-alerts").hidden = false; }
   });
-  if (!standalone && !store.get("kc_banner_hidden", false)) $("banner").hidden = false;
+  $("banner").hidden = !(!standalone && !store.get("kc_banner_hidden", false)) || tab === "games";
   $("banner-x").addEventListener("click", () => { $("banner").hidden = true; store.set("kc_banner_hidden", true); });
 
   render();
@@ -558,7 +641,11 @@
   list.scrollTop = list.scrollHeight;
   pushUI();
   if (!name) $("sheet-name").hidden = false;
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") wake(); else if (es) es.close(); });
+  document.addEventListener("visibilitychange", () => {
+    const vis = document.visibilityState === "visible";
+    pool.show(vis && tab === "games");
+    if (vis) { wake(); if (pool.game.pending) pool.retry(); } else if (es) es.close();
+  });
   setInterval(render, 60e3);                     // "Not delivered yet" appears on its own after a while
   await wake();
   if (canPush && !store.get(P + "vapid", null)) publish({ kind: "push-req", from: "you", name }).catch(() => { });
