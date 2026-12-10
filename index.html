@@ -12,6 +12,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <title>Kev</title>
 <style>
   :root {
@@ -101,6 +104,43 @@
     border-radius: 22px; box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .45); border: 3px solid #c9b6ff; }
   #scan .bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 20px calc(env(safe-area-inset-bottom, 0px) + 18px);
     background: linear-gradient(transparent, rgba(0, 0, 0, .85) 30%); text-align: center; color: #fff; }
+  /* ---------- the bottom tabs ---------- */
+  footer { padding-bottom: 8px; }
+  footer[hidden], #list[hidden], #reqs[hidden] { display: none; }
+  #tabs { flex: none; display: flex; border-top: 1px solid var(--line); background: rgba(12, 8, 26, .96);
+    padding: 6px 8px calc(env(safe-area-inset-bottom, 0px) + 4px); }
+  #tabs button { flex: 1; background: none; border: 0; color: #8e84b8; font: inherit; font-size: 11.5px; font-weight: 600;
+    display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0; position: relative; }
+  #tabs button svg { width: 25px; height: 25px; }
+  #tabs button.on { color: #f3c8ff; }
+  #tabs button.on svg { filter: drop-shadow(0 0 6px rgba(240, 150, 255, .55)); }
+  .badge { position: absolute; top: 0; left: calc(50% + 8px); min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px;
+    background: #ff4f8b; color: #fff; font-size: 11px; line-height: 17px; font-weight: 700; }
+  .badge[hidden] { display: none; }
+  /* ---------- Requests (cards in Kev's template) ---------- */
+  #reqs { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 12px 18px; }
+  .req { background: #0c1631; border-top: 5px solid #e2457c; border-radius: 4px; padding: 14px 14px 12px; margin: 0 0 14px;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, .35); font-family: Montserrat, -apple-system, "Helvetica Neue", sans-serif; }
+  .req-top { display: flex; align-items: center; gap: 14px; }
+  .req-pic { width: 58px; height: 58px; flex: none; border: 2px solid #e2457c; background: #e2457c; object-fit: cover; display: block; }
+  .req-pic.blank { display: grid; place-items: center; color: #fff; font: 700 26px Oswald, sans-serif; }
+  .req-title { flex: 1; min-width: 0; color: #fff; font: 600 30px/1.05 Oswald, "Arial Narrow", sans-serif; text-transform: uppercase;
+    letter-spacing: .01em; overflow-wrap: anywhere; }
+  .req-love { display: flex; align-items: center; gap: 7px; margin: 14px 0 0; color: #fff; font-weight: 600; font-size: 16.5px; }
+  .req-love .plus { color: #e2457c; font-weight: 700; font-size: 17px; margin-right: -4px; }
+  .req-love svg { width: 21px; height: 19px; flex: none; }
+  .req-details { color: #fff; font-weight: 600; font-size: 17.5px; margin: 14px 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .req-foot { display: flex; align-items: flex-end; gap: 10px; margin-top: 10px; }
+  .req-when { flex: 1; color: #7d86ad; font-size: 12.5px; font-weight: 500; }
+  .req-when.bad { color: var(--bad); }
+  .req-when.ok { color: var(--good); }
+  .req-check { width: 34px; height: 34px; flex: none; border-radius: 5px; border: 2px solid #e2457c; background: transparent;
+    display: grid; place-items: center; padding: 0; }
+  .req-check svg { width: 22px; height: 22px; opacity: 0; transform: scale(.6); transition: .18s; }
+  .req.done .req-check { background: #e2457c; }
+  .req.done .req-check svg { opacity: 1; transform: scale(1); }
+  .req.done .req-title, .req.done .req-details { opacity: .55; }
+  .req-divider { color: var(--muted); font-size: 12px; text-align: center; margin: 6px 0 12px; }
 </style>
 </head>
 <body>
@@ -112,10 +152,15 @@
   </header>
   <div id="banner" hidden><span>Tap <b>Share</b> then <b>Add to Home Screen</b>, then open the chat from there. That's where notifications work.</span><button id="banner-x" aria-label="Hide">&times;</button></div>
   <main id="list" aria-live="polite"></main>
+  <main id="reqs" hidden aria-live="polite"></main>
   <footer>
     <textarea id="box" rows="1" placeholder="Message Kev" maxlength="1500"></textarea>
     <button id="send" aria-label="Send" disabled>&#8593;</button>
   </footer>
+  <nav id="tabs">
+    <button id="tab-chat" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-9l-5 3.5v-3.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z"/></svg>Chat<span class="badge" id="chat-badge" hidden></span></button>
+    <button id="tab-reqs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M12 16.2s-4.6-2.7-4.6-5.6c0-1.4 1.1-2.4 2.3-2.4.9 0 1.7.5 2.3 1.3.6-.8 1.4-1.3 2.3-1.3 1.2 0 2.3 1 2.3 2.4 0 2.9-4.6 5.6-4.6 5.6z" fill="currentColor" stroke="none"/></svg>Requests<span class="badge" id="req-badge" hidden></span></button>
+  </nav>
 </div>
 
 <div class="sheet" id="sheet-nokey" hidden><div class="card">
@@ -284,6 +329,90 @@
     $("status").textContent = on ? "Private · only you two" : "Connecting…";
   }
 
+  // ---------- requests (Kev asks, you tick them off) ----------
+  const reqsEl = $("reqs");
+  let reqs = store.get(P + "reqs", []);
+  let photo = store.get(P + "photo", null);
+  const photoParts = {};
+  let tab = (HASH.get("open") || store.get("kc_tab", "chat")) === "requests" ? "requests" : "chat";
+  const saveReqs = () => store.set(P + "reqs", reqs.slice(-200));
+  const HEART = '<svg viewBox="0 0 24 22"><path d="M12 21.2S1.5 14.6 1.5 7.4C1.5 3.9 4.2 1.5 7.1 1.5c2.1 0 3.9 1.1 4.9 2.8 1-1.7 2.8-2.8 4.9-2.8 2.9 0 5.6 2.4 5.6 5.9 0 7.2-10.5 13.8-10.5 13.8z" fill="#f0457e"/></svg>';
+  const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.4 4.4L19 7.4"/></svg>';
+  function syncText(r) {
+    if (r.sync === "sending") return ["Telling Kev…", ""];
+    if (r.sync === "failed") return ["Couldn't reach Kev's Pi. Tap the box to try again", "bad"];
+    if (r.sync === "ok") return r.done ? ["Kev's Pi knows it's done ✓", "ok"] : ["Back on the list", ""];
+    if (r.sync === "sent") return ["Sent to Kev's Pi", ""];
+    return ["", ""];
+  }
+  function reqCard(r) {
+    const card = document.createElement("div"); card.className = "req" + (r.done ? " done" : "");
+    const top = document.createElement("div"); top.className = "req-top";
+    let pic;
+    if (photo) { pic = document.createElement("img"); pic.src = photo; pic.alt = "Kev"; }
+    else { pic = document.createElement("div"); pic.classList.add("blank"); pic.textContent = "K"; }
+    pic.classList.add("req-pic"); top.appendChild(pic);
+    const title = document.createElement("div"); title.className = "req-title"; title.textContent = r.title; top.appendChild(title);
+    card.appendChild(top);
+    const love = document.createElement("div"); love.className = "req-love";
+    love.innerHTML = '<span class="plus">+</span>' + HEART;
+    love.appendChild(document.createTextNode("Kev will appreciate this"));
+    card.appendChild(love);
+    if (r.details) { const d = document.createElement("div"); d.className = "req-details"; d.textContent = r.details; card.appendChild(d); }
+    const foot = document.createElement("div"); foot.className = "req-foot";
+    const when = document.createElement("div"); when.className = "req-when";
+    const [st, cls] = syncText(r);
+    when.textContent = dayOf(r.ts) + " " + new Date(r.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + (st ? " · " + st : "");
+    if (cls) when.classList.add(cls);
+    const box = document.createElement("button"); box.className = "req-check"; box.innerHTML = TICK;
+    box.setAttribute("aria-label", r.done ? "Mark not done" : "Mark done"); box.setAttribute("aria-pressed", r.done ? "true" : "false");
+    box.addEventListener("click", () => toggleReq(r));
+    foot.appendChild(when); foot.appendChild(box); card.appendChild(foot);
+    return card;
+  }
+  function renderReqs() {
+    reqsEl.textContent = "";
+    const open = reqs.filter(r => !r.done).sort((a, b) => b.ts - a.ts);
+    const done = reqs.filter(r => r.done).sort((a, b) => (b.doneAt || b.ts) - (a.doneAt || a.ts));
+    if (!reqs.length) {
+      const e = document.createElement("div"); e.className = "empty"; e.textContent = "No requests yet. When Kev posts one, it shows up here ♥";
+      reqsEl.appendChild(e);
+    }
+    open.forEach(r => reqsEl.appendChild(reqCard(r)));
+    if (done.length) {
+      const d = document.createElement("div"); d.className = "req-divider"; d.textContent = "Done"; reqsEl.appendChild(d);
+      done.forEach(r => reqsEl.appendChild(reqCard(r)));
+    }
+    if (tab === "requests") reqs.forEach(r => { r.seen = true; });
+    const fresh = reqs.filter(r => !r.seen && !r.done).length;
+    $("req-badge").hidden = !fresh; $("req-badge").textContent = fresh;
+  }
+  function chatBadge() {                       // new messages from Kev while you're looking at Requests
+    if (tab === "chat") store.set(P + "chatSeen", Date.now());
+    let seen = store.get(P + "chatSeen", null);
+    if (seen === null) { seen = Date.now(); store.set(P + "chatSeen", seen); }
+    const n = tab === "chat" ? 0 : msgs.filter(m => m.from === "kev" && m.ts > seen).length;
+    $("chat-badge").hidden = !n; $("chat-badge").textContent = n;
+  }
+  async function toggleReq(r) {
+    r.done = !r.done; r.doneAt = Date.now(); r.sync = "sending"; saveReqs(); renderReqs();
+    try { await publish({ kind: "req-done", from: "you", name, id: r.id, done: r.done, ts: r.doneAt }); if (r.sync === "sending") r.sync = "sent"; }
+    catch (e) { r.sync = "failed"; }
+    saveReqs(); renderReqs();
+  }
+  function showTab(t) {
+    tab = t; store.set("kc_tab", t);
+    $("list").hidden = t !== "chat"; document.querySelector("footer").hidden = t !== "chat"; reqsEl.hidden = t !== "requests";
+    $("tab-chat").classList.toggle("on", t === "chat"); $("tab-reqs").classList.toggle("on", t === "requests");
+    if (t === "requests") { renderReqs(); saveReqs(); } else { list.scrollTop = list.scrollHeight; }
+    chatBadge();
+  }
+  $("tab-chat").addEventListener("click", () => showTab("chat"));
+  $("tab-reqs").addEventListener("click", () => showTab("requests"));
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => {   // a notification was tapped
+    if (e.data && (e.data.open === "requests" || e.data.open === "chat")) showTab(e.data.open);
+  });
+
   // ---------- the relay ----------
   async function publish(obj) {
     const r = await fetch(RELAY + "/" + CHAT, { method: "POST", body: await KC.seal(KEY, obj), headers: { "Content-Type": "text/plain" } });
@@ -305,6 +434,23 @@
       ackIds.push(o.id); clearTimeout(ackTimer); ackTimer = setTimeout(sendAcks, 1500);
     } else if (o.from === "kev" && kind === "ack") {
       (o.ids || []).forEach(id => { const m = msgs.find(x => x.id === id && x.from === "you"); if (m) m.status = "delivered"; });
+    } else if (o.from === "kev" && kind === "request" && o.id && typeof o.title === "string") {
+      let r = reqs.find(x => x.id === o.id);
+      if (!r) { r = { id: String(o.id).slice(0, 40), done: false, seen: tab === "requests" }; reqs.push(r); }
+      r.title = o.title.slice(0, 80); r.details = typeof o.details === "string" ? o.details.slice(0, 600) : ""; r.ts = +o.ts || Date.now();
+      ackIds.push(o.id); clearTimeout(ackTimer); ackTimer = setTimeout(sendAcks, 1500);
+      saveReqs(); renderReqs();
+    } else if (o.from === "you" && kind === "req-done" && o.id) {          // ticked on your other screen (Safari vs home screen)
+      const r = reqs.find(x => x.id === o.id);
+      if (r && (+o.ts || 0) > (r.doneAt || 0) && !!o.done !== !!r.done) { r.done = !!o.done; r.doneAt = +o.ts; r.sync = "sent"; saveReqs(); renderReqs(); }
+    } else if (o.from === "kev" && kind === "req-ok" && o.id) {
+      const r = reqs.find(x => x.id === o.id); if (r && !!o.done === !!r.done) { r.sync = "ok"; saveReqs(); renderReqs(); }
+    } else if (o.from === "kev" && kind === "photo" && o.id && typeof o.data === "string" && o.n > 0 && o.n < 20) {
+      const got = photoParts[o.id] = photoParts[o.id] || {}; got[o.i] = o.data;
+      if (Object.keys(got).length === o.n) {
+        let all = ""; for (let i = 0; i < o.n; i++) all += got[i] || "";
+        photo = "data:image/jpeg;base64," + all; store.set(P + "photo", photo); renderReqs();
+      }
     } else if (o.from === "kev" && kind === "vapid" && typeof o.key === "string") {
       store.set(P + "vapid", o.key); pushUI();
     } else if (o.from === "kev" && kind === "push-ok") {
@@ -312,7 +458,7 @@
     } else if (o.from === "you" && kind === "msg") {
       const m = msgs.find(x => x.id === o.id); if (m && (m.status === "sending" || m.status === "failed")) m.status = "sent";
     }
-    save(); render();
+    save(); render(); chatBadge();
   }
   async function sendAcks() {
     if (!ackIds.length) return;
@@ -407,6 +553,8 @@
   $("banner-x").addEventListener("click", () => { $("banner").hidden = true; store.set("kc_banner_hidden", true); });
 
   render();
+  renderReqs();
+  showTab(tab);
   list.scrollTop = list.scrollHeight;
   pushUI();
   if (!name) $("sheet-name").hidden = false;
@@ -414,6 +562,7 @@
   setInterval(render, 60e3);                     // "Not delivered yet" appears on its own after a while
   await wake();
   if (canPush && !store.get(P + "vapid", null)) publish({ kind: "push-req", from: "you", name }).catch(() => { });
+  if (!photo) publish({ kind: "photo-req", from: "you", name }).catch(() => { });
 })();
 </script>
 </body>
