@@ -9,7 +9,9 @@
 <meta name="apple-mobile-web-app-title" content="Kev">
 <meta name="theme-color" content="#0c081a">
 <meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <title>Kev</title>
 <style>
   :root {
@@ -27,7 +29,7 @@
   header { flex: none; display: flex; align-items: center; gap: 12px;
     padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px; border-bottom: 1px solid var(--line);
     background: rgba(12, 8, 26, .82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-  .orb { width: 42px; height: 42px; border-radius: 50%; flex: none; position: relative;
+  .orb { width: 42px; height: 42px; border-radius: 50%; flex: none;
     background: radial-gradient(circle at 32% 28%, #fff 0 9%, transparent 10%),
       conic-gradient(from 200deg, #ff9ad5, #9ab8ff, #8ff0d0, #ffe38a, #ff9ad5);
     box-shadow: inset 0 0 0 3px rgba(40, 20, 80, .35), 0 0 18px rgba(160, 120, 255, .35);
@@ -39,16 +41,18 @@
   .dot { width: 7px; height: 7px; border-radius: 50%; background: #6e6490; display: inline-block; }
   .dot.on { background: var(--good); box-shadow: 0 0 6px var(--good); }
   .iconbtn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #4a3d80; background: var(--card);
-    color: var(--ink); font-size: 18px; display: grid; place-items: center; }
+    color: var(--ink); font-size: 18px; display: grid; place-items: center; position: relative; }
+  .iconbtn.need::after { content: ""; position: absolute; top: 4px; right: 4px; width: 9px; height: 9px;
+    border-radius: 50%; background: #ff6ea0; box-shadow: 0 0 6px #ff6ea0; }
   #banner { flex: none; margin: 10px 12px 0; padding: 10px 12px; border-radius: 14px; background: #1c1636;
     border: 1px solid #3c2f6c; font-size: 14px; color: #d6d0f0; display: flex; gap: 10px; align-items: center; }
+  #banner[hidden] { display: none; }
   #banner button { margin-left: auto; background: none; border: 0; color: var(--muted); font-size: 20px; }
   #list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 12px 10px; }
   .day { text-align: center; color: var(--muted); font-size: 12px; margin: 14px 0 8px; }
   .row { display: flex; flex-direction: column; margin: 3px 0; }
   .row.mine { align-items: flex-end; }
-  .bubble { max-width: 78%; padding: 9px 13px; border-radius: 20px; white-space: pre-wrap; word-wrap: break-word;
-    overflow-wrap: anywhere; font-size: 16px; }
+  .bubble { max-width: 78%; padding: 9px 13px; border-radius: 20px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; }
   .theirs .bubble { background: linear-gradient(135deg, var(--theirs1), var(--theirs2) 60%, #ffeaf6);
     color: var(--theirs-ink); border-bottom-left-radius: 6px; }
   .mine .bubble { background: linear-gradient(135deg, var(--mine1), var(--mine2)); color: #fff;
@@ -68,8 +72,8 @@
   .sheet { position: fixed; inset: 0; background: rgba(6, 3, 14, .72); display: flex; align-items: flex-end;
     justify-content: center; z-index: 5; }
   .sheet[hidden] { display: none; }
-  .card { width: 100%; max-width: 520px; background: #18122e; border: 1px solid #3c2f6c; border-bottom: 0;
-    border-radius: 24px 24px 0 0; padding: 22px 20px calc(env(safe-area-inset-bottom, 0px) + 20px); }
+  .card { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; background: #18122e; border: 1px solid #3c2f6c;
+    border-bottom: 0; border-radius: 24px 24px 0 0; padding: 22px 20px calc(env(safe-area-inset-bottom, 0px) + 20px); }
   .card h2 { margin: 0 0 6px; font-size: 21px; letter-spacing: -.01em; }
   .card p { margin: 6px 0 12px; color: #cfc8ec; font-size: 15px; }
   .card ol { padding-left: 22px; margin: 8px 0 14px; color: #dcd6f4; font-size: 15px; }
@@ -80,12 +84,23 @@
     font: inherit; font-weight: 650; font-size: 16px; color: #1a1030; text-align: center; text-decoration: none;
     background: linear-gradient(90deg, #ffb3e0, #a9c4ff, #9df3d6); }
   .btn.ghost { background: #241c44; color: var(--ink); border: 1px solid #4a3d80; }
+  .btn:disabled { opacity: .5; }
+  .ok { color: var(--good) !important; font-weight: 600; }
   .topic { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
   .topic code { flex: 1; min-width: 0; overflow-wrap: anywhere; background: #100a22; border: 1px solid #3c2f6c;
     padding: 8px 10px; border-radius: 10px; font-size: 13.5px; color: #e8e2ff; user-select: all; -webkit-user-select: all; }
   .topic button { flex: none; padding: 9px 12px; border-radius: 10px; border: 1px solid #4a3d80; background: #241c44;
     color: var(--ink); font: inherit; font-size: 14px; }
+  details { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 10px; color: #cfc8ec; font-size: 14px; }
+  summary { color: var(--muted); font-size: 14px; }
   .fine { font-size: 13px !important; color: var(--muted) !important; }
+  #scan { position: fixed; inset: 0; z-index: 6; background: #000; display: flex; flex-direction: column; }
+  #scan[hidden] { display: none; }
+  #scan video { flex: 1; width: 100%; object-fit: cover; }
+  #scan .frame { position: absolute; left: 50%; top: 45%; width: 64vmin; height: 64vmin; transform: translate(-50%, -50%);
+    border-radius: 22px; box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .45); border: 3px solid #c9b6ff; }
+  #scan .bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 20px calc(env(safe-area-inset-bottom, 0px) + 18px);
+    background: linear-gradient(transparent, rgba(0, 0, 0, .85) 30%); text-align: center; color: #fff; }
 </style>
 </head>
 <body>
@@ -95,7 +110,7 @@
     <div class="who"><b>Kev</b><small><span class="dot" id="dot"></span><span id="status">Connecting…</span></small></div>
     <button class="iconbtn" id="bell" aria-label="Notifications">&#128276;</button>
   </header>
-  <div id="banner" hidden><span>Tap <b>Share</b> then <b>Add to Home Screen</b> so this opens like an app.</span><button id="banner-x" aria-label="Hide">&times;</button></div>
+  <div id="banner" hidden><span>Tap <b>Share</b> then <b>Add to Home Screen</b>, then open the chat from there. That's where notifications work.</span><button id="banner-x" aria-label="Hide">&times;</button></div>
   <main id="list" aria-live="polite"></main>
   <footer>
     <textarea id="box" rows="1" placeholder="Message Kev" maxlength="1500"></textarea>
@@ -104,9 +119,17 @@
 </div>
 
 <div class="sheet" id="sheet-nokey" hidden><div class="card">
-  <h2>Open this from Kev's Pi</h2>
-  <p>This chat only opens from the pairing code. On Kev's Pi, open <b>Messages</b>, tap the little code button, and scan it with your iPhone camera.</p>
+  <h2>Pair with Kev's Pi</h2>
+  <p>On Kev's Pi, open <b>Messages</b>. If the code isn't showing, tap the little code button at the top. Then scan it:</p>
+  <button class="btn" id="scan-btn">Scan the code</button>
+  <p class="fine" id="scan-msg">The camera is only used to read the code. Nothing is recorded or sent anywhere.</p>
 </div></div>
+
+<div id="scan" hidden>
+  <video id="cam" playsinline muted autoplay></video>
+  <div class="frame"></div>
+  <div class="bar"><div id="scan-hint">Point at the code on Kev's Pi</div><button class="btn ghost" id="scan-cancel">Cancel</button></div>
+</div>
 
 <div class="sheet" id="sheet-name" hidden><div class="card">
   <h2>What should Kev see you as?</h2>
@@ -116,16 +139,30 @@
 </div></div>
 
 <div class="sheet" id="sheet-alerts" hidden><div class="card">
-  <h2>Get a notification when Kev writes</h2>
-  <ol>
-    <li>Install the free <b>ntfy</b> app.<a class="btn ghost" href="https://apps.apple.com/app/id1625396347" target="_blank" rel="noopener">Open the App Store</a></li>
-    <li>Open ntfy, tap <b>+</b>, and paste this topic name (leave the server as it is):
-      <div class="topic"><code id="alert-topic"></code><button id="copy">Copy</button></div></li>
-    <li>Allow notifications when it asks.</li>
-  </ol>
-  <p class="fine">The alert only says Kev sent you a message, never the words. They stay scrambled until they reach this page.</p>
+  <h2>Notifications</h2>
+  <div id="push-home" hidden>
+    <p>Kev's messages pop up on your iPhone, even when this chat is closed. Tapping one opens the chat.</p>
+    <button class="btn" id="push-on">Turn on notifications</button>
+    <p class="fine" id="push-msg"></p>
+  </div>
+  <div id="push-safari" hidden>
+    <p>Notifications work once this chat is on your Home Screen:</p>
+    <ol><li>Tap <b>Share</b> at the bottom of Safari.</li><li>Tap <b>Add to Home Screen</b>.</li>
+      <li>Open <b>Kev</b> from your Home Screen. If it asks, scan the code on Kev's Pi once more, then come back here.</li></ol>
+  </div>
+  <div id="push-none" hidden><p>This browser can't show notifications. Use the ntfy backup below.</p></div>
+  <details id="ntfy">
+    <summary>Backup: the free ntfy app</summary>
+    <ol>
+      <li>Install <b>ntfy</b>.<a class="btn ghost" href="https://apps.apple.com/app/id1625396347" target="_blank" rel="noopener">Open the App Store</a></li>
+      <li>Open ntfy, tap <b>+</b>, and paste this topic name:
+        <div class="topic"><code id="alert-topic"></code><button id="copy">Copy</button></div></li>
+    </ol>
+    <p class="fine">Kev's Pi only uses this if notifications above aren't on, and its alerts never contain the words.</p>
+  </details>
   <button class="btn" id="alerts-done">Done</button>
   <button class="btn ghost" id="rename">Change my name</button>
+  <button class="btn ghost" id="repair">Scan a new pairing code</button>
 </div></div>
 
 <script src="chatcrypto.js"></script>
@@ -139,6 +176,11 @@
     get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } },
   };
+  const standalone = !!(navigator.standalone || matchMedia("(display-mode: standalone)").matches || HASH.get("standalone"));
+  const canPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  let swReg = null;
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r => { swReg = r; }).catch(() => { });
+
   function fitHeight() {                       // keep the typing bar above the iPhone keyboard
     const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
     document.documentElement.style.setProperty("--vh", h + "px");
@@ -147,17 +189,53 @@
   fitHeight();
   if (window.visualViewport) visualViewport.addEventListener("resize", fitHeight);
 
-  let keyStr = HASH.get("k") || store.get("kc_key", null);
+  // ---------- pairing: the key comes from the QR code (in the link, or scanned in here) ----------
+  function keyFrom(text) {
+    try { const k = new URLSearchParams(String(text).split("#")[1] || "").get("k"); return k && KC.unb64u(k).length === 32 ? k : null; }
+    catch (e) { return null; }
+  }
+  let stream = null, scanning = false;
+  function stopScan() { scanning = false; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $("scan").hidden = true; }
+  function loadJsQR() {
+    return new Promise((ok, no) => {
+      if (window.jsQR) return ok();
+      const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
+      s.onload = ok; s.onerror = no; document.head.appendChild(s);
+    });
+  }
+  $("scan-btn").addEventListener("click", async () => {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    } catch (e) { $("scan-msg").textContent = "The camera didn't open. Allow camera access for this app in Settings, then try again."; return; }
+    try { await loadJsQR(); } catch (e) { stopScan(); $("scan-msg").textContent = "Couldn't load the code reader. Check your internet and try again."; return; }
+    const v = $("cam"); v.srcObject = stream; $("scan").hidden = false; scanning = true;
+    const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
+    (function tick() {
+      if (!scanning) return;
+      if (v.readyState >= 2 && v.videoWidth) {
+        const w = 640, h = Math.round(640 * v.videoHeight / v.videoWidth); c.width = w; c.height = h; g.drawImage(v, 0, 0, w, h);
+        const code = jsQR(g.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" });
+        const k = code && keyFrom(code.data);
+        if (k) { store.set("kc_key", k); stopScan(); location.replace(location.pathname); return; }
+        if (code) $("scan-hint").textContent = "That's not Kev's pairing code";
+      }
+      requestAnimationFrame(tick);
+    })();
+  });
+  $("scan-cancel").addEventListener("click", stopScan);
+
+  let keyStr = keyFrom(location.href) || store.get("kc_key", null);
   if (!keyStr) { $("sheet-nokey").hidden = false; return; }
   let KEY;
   try { KEY = KC.unb64u(keyStr); if (KEY.length !== 32) throw 0; } catch (e) { $("sheet-nokey").hidden = false; return; }
   store.set("kc_key", keyStr);
+  $("sheet-nokey").addEventListener("click", (e) => { if (e.target === $("sheet-nokey")) $("sheet-nokey").hidden = true; });
   const [CHAT, ALERT] = await KC.topics(KEY);
   const P = "kc:" + CHAT + ":";
   let msgs = store.get(P + "msgs", []);
   let since = store.get(P + "since", "all");
   let name = store.get(P + "name", "");
-  let ackIds = [], ackTimer = null, es = null, online = false;
+  let ackIds = [], ackTimer = null, es = null;
   const save = () => { store.set(P + "msgs", msgs.slice(-500)); store.set(P + "since", since); };
 
   // ---------- drawing the conversation ----------
@@ -202,7 +280,7 @@
     if (nearBottom) list.scrollTop = list.scrollHeight;
   }
   function setOnline(on) {
-    online = on; $("dot").classList.toggle("on", on);
+    $("dot").classList.toggle("on", on);
     $("status").textContent = on ? "Private · only you two" : "Connecting…";
   }
 
@@ -227,6 +305,10 @@
       ackIds.push(o.id); clearTimeout(ackTimer); ackTimer = setTimeout(sendAcks, 1500);
     } else if (o.from === "kev" && kind === "ack") {
       (o.ids || []).forEach(id => { const m = msgs.find(x => x.id === id && x.from === "you"); if (m) m.status = "delivered"; });
+    } else if (o.from === "kev" && kind === "vapid" && typeof o.key === "string") {
+      store.set(P + "vapid", o.key); pushUI();
+    } else if (o.from === "kev" && kind === "push-ok") {
+      store.set(P + "pushOn", true); pushUI();
     } else if (o.from === "you" && kind === "msg") {
       const m = msgs.find(x => x.id === o.id); if (m && (m.status === "sending" || m.status === "failed")) m.status = "sent";
     }
@@ -246,7 +328,7 @@
     } catch (e) { setOnline(false); }
     await chain;
   }
-  function stream() {
+  function openStream() {
     if (es) es.close();
     es = new EventSource(RELAY + "/" + CHAT + "/sse?since=" + encodeURIComponent(since || "all"));
     es.onopen = () => setOnline(true);
@@ -264,7 +346,34 @@
     msgs.filter(m => m.from === "you" && (m.status === "failed" ||
       (m.status === "sent" && now - (m.last || m.ts) > RESEND_AFTER && (m.tries || 1) <= 3))).forEach(post);
   }
-  async function wake() { await poll(); stream(); resendOld(); render(); }
+  async function wake() { await poll(); openStream(); resendOld(); render(); }
+
+  // ---------- notifications straight from Kev's Pi ----------
+  function pushUI() {
+    const on = store.get(P + "pushOn", false) && typeof Notification !== "undefined" && Notification.permission === "granted";
+    $("push-home").hidden = !(standalone && canPush);
+    $("push-safari").hidden = standalone || !canPush;
+    $("push-none").hidden = canPush;
+    const b = $("push-on"), msg = $("push-msg");
+    if (on) { b.textContent = "Notifications are on ✓"; b.disabled = true; msg.textContent = ""; }
+    else if (!store.get(P + "vapid", null)) { b.textContent = "Getting ready…"; b.disabled = true; msg.textContent = "Waiting for Kev's Pi to answer. It needs to be switched on."; }
+    else { b.textContent = "Turn on notifications"; b.disabled = false; if (msg.textContent.startsWith("Waiting")) msg.textContent = ""; }
+    $("bell").classList.toggle("need", standalone && canPush && !on);
+  }
+  $("push-on").addEventListener("click", () => {
+    const vapid = store.get(P + "vapid", null);
+    if (!vapid || !swReg) { $("push-msg").textContent = "Still getting ready. Try again in a moment."; return; }
+    // straight from the tap, as iPhone requires: this shows the "Allow notifications" question
+    swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: KC.unb64u(vapid) }).then(async (sub) => {
+      $("push-msg").textContent = "Telling Kev's Pi…";
+      await publish({ kind: "push-sub", from: "you", name, sub: sub.toJSON() });
+      setTimeout(() => { if (!store.get(P + "pushOn", false)) $("push-msg").textContent = "Kev's Pi hasn't answered yet. It will turn on when the Pi is online."; }, 8000);
+    }).catch((e) => {
+      $("push-msg").textContent = Notification.permission === "denied"
+        ? "Notifications are blocked. Turn them on in Settings > Notifications > Kev, then try again."
+        : "That didn't work: " + (e && e.message ? e.message : e);
+    });
+  });
 
   // ---------- typing ----------
   const box = $("box"), send = $("send");
@@ -284,25 +393,27 @@
     try { await navigator.clipboard.writeText(ALERT); $("copy").textContent = "Copied"; }
     catch (e) { const r = document.createRange(); r.selectNodeContents($("alert-topic")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
   });
-  $("bell").addEventListener("click", () => { $("sheet-alerts").hidden = false; });
+  $("bell").addEventListener("click", () => { pushUI(); $("sheet-alerts").hidden = false; });
   $("alerts-done").addEventListener("click", () => { $("sheet-alerts").hidden = true; store.set(P + "alerts", true); });
+  $("repair").addEventListener("click", () => { $("sheet-alerts").hidden = true; $("sheet-nokey").hidden = false; });
   $("rename").addEventListener("click", () => { $("sheet-alerts").hidden = true; $("name-in").value = name; $("sheet-name").hidden = false; });
   $("name-ok").addEventListener("click", async () => {
     const v = $("name-in").value.trim().slice(0, 24); if (!v) return;
     const first = !name; name = v; store.set(P + "name", name); $("sheet-name").hidden = true;
     try { await publish({ kind: "hello", from: "you", name }); } catch (e) { }
-    if (first && !store.get(P + "alerts", false)) $("sheet-alerts").hidden = false;
+    if (first) { pushUI(); $("sheet-alerts").hidden = false; }
   });
-  const standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
   if (!standalone && !store.get("kc_banner_hidden", false)) $("banner").hidden = false;
   $("banner-x").addEventListener("click", () => { $("banner").hidden = true; store.set("kc_banner_hidden", true); });
 
   render();
   list.scrollTop = list.scrollHeight;
+  pushUI();
   if (!name) $("sheet-name").hidden = false;
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") wake(); else if (es) es.close(); });
   setInterval(render, 60e3);                     // "Not delivered yet" appears on its own after a while
-  wake();
+  await wake();
+  if (canPush && !store.get(P + "vapid", null)) publish({ kind: "push-req", from: "you", name }).catch(() => { });
 })();
 </script>
 </body>
