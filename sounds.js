@@ -2,10 +2,11 @@
 //   tab(i)    a soft, satisfying click when you switch tabs (each tab a touch higher)
 //   send()    a bubble forming and rising as your message goes
 //   receive() two quick bubbles when Kev's message arrives
+//   key(kind) the keyboard's tick: "char" for letters, "del" a touch deeper, "mod" for shift/space/return
 // iPhone rules: sound can only start after a tap in the page, and the ring/silent switch mutes it.
 (function (root) {
   "use strict";
-  let ctx = null, master = null, noise = null, enabled = true, lastReceive = 0;
+  let ctx = null, master = null, noise = null, enabled = true, keys = true, woke = false, lastReceive = 0;
 
   function context() {
     if (ctx) return ctx;
@@ -20,7 +21,9 @@
   }
   function unlock() {                                   // the first tap wakes the audio up
     const c = context(); if (!c) return;
-    if (c.state === "suspended") c.resume().catch(() => { });
+    if (c.state === "running" && woke) return;
+    woke = true;
+    if (c.state !== "running") c.resume().catch(() => { });
     const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0);
   }
   if (typeof document !== "undefined")
@@ -74,10 +77,14 @@
     o.start(t); h.start(t); o.stop(t + dur + 0.02); h.stop(t + dur + 0.02);
   }
 
+  // A keyboard tick: the same click, quieter and shorter, so a run of typing stays pleasant.
+  function tick(c, out, t, pitch, vol) { const g = c.createGain(); g.gain.value = vol; g.connect(out); click(c, g, t, pitch); }
+
   const play = {
     tab(c, out, t, i) { click(c, out, t, 1 + 0.07 * (i || 0)); },
     send(c, out, t) { bubble(c, out, t, 360, 1120, 0.17, 0.62); },
     receive(c, out, t) { bubble(c, out, t, 280, 760, 0.13, 0.5); bubble(c, out, t + 0.085, 430, 1260, 0.14, 0.42); },
+    key(c, out, t, kind) { tick(c, out, t, kind === "del" ? 0.82 : kind === "mod" ? 1.16 : 1.32, kind === "mod" ? 0.42 : 0.36); },
   };
   function now(kind, arg) {
     if (!enabled) return;
@@ -89,6 +96,8 @@
     tab: (i) => now("tab", i),
     send: () => now("send"),
     receive: () => { const t = Date.now(); if (t - lastReceive < 400) return; lastReceive = t; now("receive"); },
+    key: (kind) => { if (keys) now("key", kind); },
+    set keys(v) { keys = !!v; }, get keys() { return keys; },
     set enabled(v) { enabled = !!v; }, get enabled() { return enabled; },
     play,                                                // (for rendering previews)
   };

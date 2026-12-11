@@ -236,8 +236,9 @@
       cw = wrap.clientWidth; ch = wrap.clientHeight;
       canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
       canvas.style.width = cw + "px"; canvas.style.height = ch + "px";
-      side = Math.max(38, Math.min(54, cw * 0.12)); gap = 6;
-      k = Math.min((cw - 2 * side - 2 * gap - 8) / 560, (ch - 8) / 1060);
+      gap = 4;                                    // the table as big as it fits; the side strips take what's left
+      k = Math.max(0.05, Math.min((cw - 2 * 26 - 2 * gap - 2) / 560, (ch - 4) / 1060));
+      side = Math.max(26, Math.min(50, (cw - 560 * k - 2 * gap - 2) / 2));
       tx = (cw - 560 * k) / 2; ty = (ch - 1060 * k) / 2;
       px0 = tx + 30 * k; py0 = ty + 30 * k;
       if (Math.abs(spriteK - k * dpr) > 0.01) { sprites = {}; spriteK = k * dpr; }
@@ -329,22 +330,24 @@
     }
     function drawStrips() {
       const p = powerRect();
-      ctx.fillStyle = "rgba(255,255,255,.06)"; roundRect(p.x + 6, p.y, p.w - 12, p.h, 12); ctx.fill();
+      const pi = Math.max(3, Math.min(6, (p.w - 18) / 2));
+      ctx.fillStyle = "rgba(255,255,255,.06)"; roundRect(p.x + pi, p.y, p.w - 2 * pi, p.h, 12); ctx.fill();
       ctx.strokeStyle = "rgba(200,180,255,.25)"; ctx.lineWidth = 1; ctx.stroke();
       if (power > 0) {
         const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
         g.addColorStop(0, "#9df3d6"); g.addColorStop(0.5, "#ffe38a"); g.addColorStop(1, "#ff5c8a");
-        ctx.fillStyle = g; roundRect(p.x + 6, p.y, p.w - 12, p.h * power, 12); ctx.fill();
+        ctx.fillStyle = g; roundRect(p.x + pi, p.y, p.w - 2 * pi, p.h * power, 12); ctx.fill();
       }
       ctx.save(); ctx.translate(p.x + p.w / 2, p.y + p.h / 2); ctx.rotate(-Math.PI / 2);
       ctx.fillStyle = power > 0 ? "#1a1030" : "rgba(220,210,255,.55)"; ctx.font = "700 11px -apple-system, Helvetica, sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(power > 0 ? Math.round(power * 100) + "%" : "PULL DOWN TO SHOOT", 0, 0); ctx.restore();
       const w = wheelRect();
-      ctx.fillStyle = "rgba(255,255,255,.06)"; roundRect(w.x + 8, w.y, w.w - 16, w.h, 12); ctx.fill(); ctx.strokeStyle = "rgba(200,180,255,.25)"; ctx.stroke();
-      ctx.save(); roundRect(w.x + 8, w.y, w.w - 16, w.h, 12); ctx.clip();
+      const wi = Math.max(3, Math.min(8, (w.w - 18) / 2));
+      ctx.fillStyle = "rgba(255,255,255,.06)"; roundRect(w.x + wi, w.y, w.w - 2 * wi, w.h, 12); ctx.fill(); ctx.strokeStyle = "rgba(200,180,255,.25)"; ctx.stroke();
+      ctx.save(); roundRect(w.x + wi, w.y, w.w - 2 * wi, w.h, 12); ctx.clip();
       const off = ((aim.fine || 0) * 900) % 14;
       ctx.strokeStyle = "rgba(220,210,255,.35)"; ctx.lineWidth = 2;
-      for (let y = w.y - 14 + off; y < w.y + w.h + 14; y += 14) { ctx.beginPath(); ctx.moveTo(w.x + 14, y); ctx.lineTo(w.x + w.w - 14, y); ctx.stroke(); }
+      for (let y = w.y - 14 + off; y < w.y + w.h + 14; y += 14) { ctx.beginPath(); ctx.moveTo(w.x + wi + 5, y); ctx.lineTo(w.x + w.w - wi - 5, y); ctx.stroke(); }
       ctx.restore();
       ctx.save(); ctx.translate(w.x + w.w / 2, w.y + w.h / 2); ctx.rotate(Math.PI / 2);
       ctx.fillStyle = "rgba(220,210,255,.75)"; ctx.font = "700 11px -apple-system, Helvetica, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -475,7 +478,8 @@
     };
     canvas.addEventListener("pointerup", up);
     canvas.addEventListener("pointercancel", () => { mode = null; power = 0; });
-    window.addEventListener("resize", () => { if (visible) layout(); });
+    window.addEventListener("resize", () => { if (visible) { layout(); kick(); } });
+    if (root.ResizeObserver) new ResizeObserver(() => { if (visible) { layout(); kick(); } }).observe(wrap);   // the table follows its space
 
     function newGame() {
       if (game.gid && !game.state.win && Date.now() > newArmed) { newArmed = Date.now() + 3000; opt.onChange(); return; }

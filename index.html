@@ -20,13 +20,15 @@
   :root {
     --bg: #0c081a; --ink: #f0ecff; --muted: #a096c8; --card: #1e1838; --line: #2e2650;
     --mine1: #5b37b4; --mine2: #7d3aa6; --theirs1: #f1ecff; --theirs2: #e3efff; --theirs-ink: #221840;
-    --good: #82e8b2; --bad: #ff6e8c; --vh: 100vh;
+    --good: #82e8b2; --bad: #ff6e8c;
+    --ease: cubic-bezier(.2, .9, .25, 1);
   }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
     font: 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
-  body { overflow: hidden; }
-  #app { position: fixed; inset: 0 0 auto 0; height: var(--vh); display: flex; flex-direction: column;
+  html, body { overflow: hidden; overscroll-behavior: none; }
+  /* the app is pinned to the whole screen; nothing ever resizes it (the keyboard is the page's own) */
+  #app { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column;
     background: radial-gradient(120% 60% at 15% 0%, #241544 0%, transparent 60%),
                 radial-gradient(90% 50% at 100% 100%, #14203f 0%, transparent 60%), var(--bg); }
   header { flex: none; display: flex; align-items: center; gap: 12px;
@@ -66,9 +68,9 @@
   footer { flex: none; display: flex; gap: 8px; align-items: flex-end;
     padding: 8px 10px calc(env(safe-area-inset-bottom, 0px) + 8px); border-top: 1px solid var(--line);
     background: rgba(12, 8, 26, .9); }
-  #box { flex: 1; min-width: 0; resize: none; max-height: 140px; border-radius: 20px; border: 1px solid #4a3d80;
-    background: #160f2c; color: var(--ink); font: inherit; font-size: 16px; padding: 9px 14px; outline: none; }
-  #box::placeholder { color: #7f74a8; }
+  #box { flex: 1; min-width: 0; min-height: 40px; max-height: 140px; border-radius: 20px; border: 1px solid #4a3d80;
+    background: #160f2c; color: var(--ink); font-size: 16px; line-height: 1.35; padding: 9px 14px; transition: border-color .2s, box-shadow .2s; }
+  #box.focus { border-color: #7d64d6; box-shadow: 0 0 0 3px rgba(141, 110, 240, .16); }
   #send { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; font-size: 20px; color: #1a1030;
     background: conic-gradient(from 210deg, #ffb3e0, #a9c4ff, #9df3d6, #ffe7a0, #ffb3e0); font-weight: 700; }
   #send:disabled { opacity: .35; }
@@ -81,8 +83,11 @@
   .card p { margin: 6px 0 12px; color: #cfc8ec; font-size: 15px; }
   .card ol { padding-left: 22px; margin: 8px 0 14px; color: #dcd6f4; font-size: 15px; }
   .card li { margin: 8px 0; }
-  .card input { width: 100%; font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 14px;
-    border: 1px solid #4a3d80; background: #100a22; color: var(--ink); outline: none; }
+  .card .kc-in { width: 100%; font-size: 17px; line-height: 1.3; padding: 12px 14px; border-radius: 14px;
+    border: 1px solid #4a3d80; background: #100a22; color: var(--ink); }
+  .card .kc-in.focus { border-color: #7d64d6; box-shadow: 0 0 0 3px rgba(141, 110, 240, .16); }
+  .sheet { transition: padding-bottom .34s var(--ease); }
+  .sheet.kbup .card { padding-bottom: 18px; }
   .btn { display: block; width: 100%; margin-top: 12px; padding: 13px; border-radius: 16px; border: 0;
     font: inherit; font-weight: 650; font-size: 16px; color: #1a1030; text-align: center; text-decoration: none;
     background: linear-gradient(90deg, #ffb3e0, #a9c4ff, #9df3d6); }
@@ -108,7 +113,7 @@
   footer { padding-bottom: 8px; }
   footer[hidden], #list[hidden], #reqs[hidden], #games[hidden] { display: none; }
   #tabs { flex: none; display: flex; border-top: 1px solid var(--line); background: rgba(12, 8, 26, .96);
-    padding: 6px 8px calc(env(safe-area-inset-bottom, 0px) + 4px); }
+    padding: 5px 8px max(4px, calc(env(safe-area-inset-bottom, 0px) - 10px)); }
   #tabs button { flex: 1; background: none; border: 0; color: #8e84b8; font: inherit; font-size: 11.5px; font-weight: 600;
     display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0; position: relative; }
   #tabs button svg { width: 25px; height: 25px; }
@@ -141,30 +146,103 @@
   .req.done .req-check svg { opacity: 1; transform: scale(1); }
   .req.done .req-title, .req.done .req-details { opacity: .55; }
   /* ---------- Games: 8-ball pool ---------- */
-  #games { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 10px 6px; }
-  #pool-head { flex: none; display: flex; align-items: center; gap: 8px; }
-  .pl { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 14px;
+  /* the table gets the whole screen: no app header on this tab, slim player bar and footer */
+  #app.games header { display: none; }
+  #games { flex: 1; min-height: 0; display: flex; flex-direction: column;
+    padding: calc(env(safe-area-inset-top, 0px) + 8px) 4px 2px; }
+  #pool-head { flex: none; display: flex; align-items: center; gap: 6px; padding: 0 2px; }
+  .pl { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; padding: 4px 7px; border-radius: 12px;
     background: #17112d; border: 1px solid #2e2650; transition: .2s; }
   .pl.right { flex-direction: row-reverse; text-align: right; }
   .pl.on { border-color: #9df3d6; box-shadow: 0 0 0 1px #9df3d6 inset, 0 0 14px rgba(157, 243, 214, .25); }
-  .pl-pic { width: 34px; height: 34px; flex: none; border-radius: 9px; object-fit: cover; background: #c93a7b;
-    display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 15px; }
-  .pl-txt { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-  .pl-name { font-weight: 700; font-size: 14px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pl-balls { display: flex; gap: 2px; flex-wrap: wrap; min-height: 11px; }
+  .pl-pic { width: 28px; height: 28px; flex: none; border-radius: 8px; object-fit: cover; background: #c93a7b;
+    display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 13.5px; }
+  .pl-txt { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; row-gap: 3px; }
+  .pl.right .pl-txt { flex-direction: row-reverse; }
+  .pl-name { font-weight: 700; font-size: 13.5px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .pl-balls { display: flex; gap: 2px; flex-wrap: nowrap; min-height: 10px; flex-basis: 100%; }
   .pl.right .pl-balls { justify-content: flex-end; }
-  .chip { width: 11px; height: 11px; border-radius: 50%; box-shadow: inset -1px -1px 2px rgba(0, 0, 0, .35); }
-  .pl-grp { color: var(--muted); font-size: 11.5px; line-height: 1.1; }
-  #pool-turn { flex: none; text-align: center; margin: 8px 0 2px; font-weight: 700; font-size: 15px; color: #f3c8ff; min-height: 20px; }
+  .chip { width: 10px; height: 10px; flex: none; border-radius: 50%; box-shadow: inset -1px -1px 2px rgba(0, 0, 0, .35); }
+  .pl-grp { color: var(--muted); font-size: 11px; line-height: 1.1; white-space: nowrap; }
+  #pool-turn { flex: none; text-align: center; margin: 5px 0 2px; font-weight: 700; font-size: 14.5px; color: #f3c8ff; min-height: 19px; }
   #pool-turn.fail { color: var(--bad); text-decoration: underline; }
   #pool-wrap { flex: 1; min-height: 0; position: relative; }
   #pool { position: absolute; inset: 0; touch-action: none; display: block; }
-  #pool-foot { flex: none; display: flex; align-items: center; gap: 10px; padding-top: 4px; }
-  #pool-last { flex: 1; min-width: 0; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #pool-new { flex: none; border: 1px solid #4a3d80; background: #241c44; color: var(--ink); border-radius: 12px;
-    font: inherit; font-size: 13.5px; font-weight: 600; padding: 7px 12px; }
+  #pool-foot { flex: none; display: flex; align-items: center; gap: 10px; padding: 3px 4px 0; }
+  #pool-last { flex: 1; min-width: 0; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #pool-new { flex: none; border: 1px solid #4a3d80; background: #241c44; color: var(--ink); border-radius: 11px;
+    font: inherit; font-size: 13px; font-weight: 600; padding: 5px 11px; }
   #pool-new.hot { background: linear-gradient(90deg, #ffb3e0, #a9c4ff, #9df3d6); color: #1a1030; border: 0; }
   .req-divider { color: var(--muted); font-size: 12px; text-align: center; margin: 6px 0 12px; }
+  /* ---------- text fields the page draws itself (so the iPhone keyboard never opens) ---------- */
+  .kc-in { position: relative; cursor: text; white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: hidden;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+  .kc-in:not(.multi) { white-space: pre; overflow: hidden; }
+  .kc-in.multi { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .kc-ph { color: #7f74a8; }
+  .kc-caret { display: none; position: relative; z-index: 1; width: 2px; height: 1.2em; margin: 0 -1px; vertical-align: -.24em;
+    border-radius: 1px; background: #c9a6ff; animation: kc-blink 1.05s steps(1) infinite; }
+  .kc-in.focus .kc-caret { display: inline-block; }
+  .kc-caret.solid { animation: none; }
+  @keyframes kc-blink { 50% { opacity: 0; } }
+  #kb-space { flex: none; height: 0; transition: height .34s var(--ease); }
+  /* ---------- the keyboard: iPhone proportions, the chat's purples ---------- */
+  .kb { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; transform: translateY(105%); transition: transform .34s var(--ease);
+    background: linear-gradient(180deg, #1f1740 0%, #170f30 55%, #130c29 100%); border-top: 1px solid #3a2f66;
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, .35); padding-bottom: env(safe-area-inset-bottom, 0px); pointer-events: none;
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
+  .kb.open { transform: none; pointer-events: auto; }
+  .kb-keys { position: relative; }
+  .kb-k { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 6px;
+    background: linear-gradient(180deg, #43387a, #3a2f6c); color: #f6f2ff; font-size: 23px; font-weight: 400; line-height: 1;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .05); transition: background .08s, color .08s; }
+  .kb-k.mod { background: linear-gradient(180deg, #2b2152, #251c48); color: #e3dbff; font-size: 16px; }
+  .kb-k.space { font-size: 16px; color: #e9e3ff; }
+  .kb-k svg { width: 23px; height: 23px; display: block; }
+  .kb-k.del svg { width: 25px; }
+  .kb-k.down { background: #6a5bb0; color: #fff; }
+  .kb-k.space.down { background: #5c4e9c; }
+  .kb-k.shift.on { background: #f3eeff; color: #2a1b55; }
+  .kb-k.ret.accent { background: conic-gradient(from 210deg at 50% 50%, #ffb3e0, #a9c4ff, #9df3d6, #ffe7a0, #ffb3e0);
+    color: #1a1030; font-weight: 600; }
+  .kb-k.ret.accent.down { filter: brightness(1.15); }
+  .kb.track .kb-k { color: transparent; }
+  .kb.track .kb-k svg { opacity: 0; }
+  .kb.track .kb-k.space { background: linear-gradient(180deg, #43387a, #3a2f6c); }
+  .kb-strip { position: relative; height: 41px; }
+  .kb-sb { position: absolute; top: 1px; width: 52px; height: 38px; border: 0; background: none; color: #d6ccff; padding: 0;
+    display: flex; align-items: center; justify-content: center; touch-action: none; }
+  .kb-sb svg { width: 27px; height: 27px; }
+  .kb-left { left: 6px; } .kb-right { right: 6px; }
+  .kb-abc { font-size: 16px; font-weight: 600; letter-spacing: .02em; }
+  .kb-pop { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; display: none; pointer-events: none; z-index: 2;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); }
+  .kb-pop path { fill: #43387a; stroke: rgba(255, 255, 255, .08); stroke-width: 1; }
+  .kb-pop text { fill: #fff; font: 400 36px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
+  .kb-emo { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .kb-emo-sc { flex: 1; min-height: 0; display: flex; gap: 14px; overflow-x: auto; overflow-y: hidden; padding: 6px 10px 0;
+    touch-action: pan-x; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .kb-emo-sc::-webkit-scrollbar { display: none; }
+  .kb-emo-sec { flex: none; display: flex; flex-direction: column; }
+  .kb-emo-lab { height: 20px; color: #a79bd6; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+    white-space: nowrap; position: sticky; left: 0; }
+  .kb-emo-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, 38px); grid-auto-columns: 41px; }
+  .kb-em { border: 0; background: none; padding: 0; font-size: 29px; line-height: 1; border-radius: 9px; }
+  .kb-em:active { background: rgba(255, 255, 255, .12); }
+  .kb-emo-bar { flex: none; height: 38px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; }
+  .kb-cat { flex: 1; max-width: 44px; height: 32px; border: 0; background: none; font-size: 19px; padding: 0; opacity: .45;
+    filter: grayscale(.6); border-radius: 8px; }
+  .kb-cat.on { opacity: 1; filter: none; background: rgba(255, 255, 255, .1); }
+  .kb-edel { opacity: 1; filter: none; color: #e3dbff; display: flex; align-items: center; justify-content: center; }
+  .kb-edel svg { width: 25px; height: 23px; }
+  .kb-edel.down { background: rgba(255, 255, 255, .14); }
+  .kb-menu { position: fixed; z-index: 9; display: flex; border-radius: 10px; overflow: hidden; background: #2c2350;
+    border: 1px solid #4a3d80; box-shadow: 0 8px 26px rgba(0, 0, 0, .5); }
+  .kb-menu[hidden] { display: none; }
+  .kb-mi { border: 0; background: none; color: #f3eeff; font: inherit; font-size: 15px; padding: 10px 15px; }
+  .kb-mi + .kb-mi { border-left: 1px solid #4a3d80; }
+  .kb-mi:active { background: #3d3170; }
 </style>
 </head>
 <body>
@@ -187,9 +265,10 @@
     <div id="pool-foot"><span id="pool-last"></span><button id="pool-new">New game</button></div>
   </main>
   <footer>
-    <textarea id="box" rows="1" placeholder="Message Kev" maxlength="1500"></textarea>
+    <div id="box"></div>
     <button id="send" aria-label="Send" disabled>&#8593;</button>
   </footer>
+  <div id="kb-space"></div>
   <nav id="tabs">
     <button id="tab-chat" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-9l-5 3.5v-3.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z"/></svg>Chat<span class="badge" id="chat-badge" hidden></span></button>
     <button id="tab-reqs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M12 16.2s-4.6-2.7-4.6-5.6c0-1.4 1.1-2.4 2.3-2.4.9 0 1.7.5 2.3 1.3.6-.8 1.4-1.3 2.3-1.3 1.2 0 2.3 1 2.3 2.4 0 2.9-4.6 5.6-4.6 5.6z" fill="currentColor" stroke="none"/></svg>Requests<span class="badge" id="req-badge" hidden></span></button>
@@ -213,7 +292,7 @@
 <div class="sheet" id="sheet-name" hidden><div class="card">
   <h2>What should Kev see you as?</h2>
   <p>Your name shows on his screen when you message him.</p>
-  <input id="name-in" maxlength="24" autocomplete="nickname" placeholder="Your name">
+  <div id="name-in"></div>
   <button class="btn" id="name-ok">Save</button>
 </div></div>
 
@@ -241,13 +320,15 @@
   </details>
   <button class="btn" id="alerts-done">Done</button>
   <button class="btn ghost" id="sounds">Sounds: on</button>
+  <button class="btn ghost" id="keyclicks">Keyboard clicks: on</button>
   <button class="btn ghost" id="rename">Change my name</button>
   <button class="btn ghost" id="repair">Scan a new pairing code</button>
 </div></div>
 
 <script src="chatcrypto.js"></script>
-<script src="pool.js"></script>
-<script src="sounds.js"></script>
+<script src="pool.js?v=3"></script>
+<script src="sounds.js?v=3"></script>
+<script src="keyboard.js?v=3"></script>
 <script>
 (async function () {
   const $ = (id) => document.getElementById(id);
@@ -263,13 +344,35 @@
   let swReg = null;
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r => { swReg = r; }).catch(() => { });
 
-  function fitHeight() {                       // keep the typing bar above the iPhone keyboard
-    const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-    document.documentElement.style.setProperty("--vh", h + "px");
-    window.scrollTo(0, 0);
-  }
-  fitHeight();
-  if (window.visualViewport) visualViewport.addEventListener("resize", fitHeight);
+  // ---------- the page's own keyboard (the iPhone's never opens, so nothing gets pushed around) ----------
+  const KB = window.Keyboard({ sounds: Sounds });
+  const list = $("list");
+  const box = KB.field($("box"), { placeholder: "Message Kev", maxLength: 1500, multiline: true, autocap: "sentences", onInput: sendable });
+  const nameIn = KB.field($("name-in"), { placeholder: "Your name", maxLength: 24, autocap: "words", ret: "done",
+    onReturn: () => { $("name-ok").click(); return true; } });
+  function sendable() { $("send").disabled = !box.value.trim(); }
+  KB.onChange = (open, h, f) => {
+    const forBox = open && f === box;
+    const near = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+    $("kb-space").style.height = forBox ? Math.max(0, h - $("tabs").offsetHeight) + "px" : "0px";
+    if (near) {                                // keep the newest message in sight while the keyboard slides
+      const until = performance.now() + 420;
+      (function pin() { list.scrollTop = list.scrollHeight; if (performance.now() < until) requestAnimationFrame(pin); })();
+    }
+    const sheet = open && f ? f.el.closest(".sheet") : null;
+    document.querySelectorAll(".sheet").forEach((sh) => {
+      sh.style.paddingBottom = sh === sheet ? h + "px" : ""; sh.classList.toggle("kbup", sh === sheet);
+    });
+  };
+  let tapAt = null;                                                              // tap the messages to put it away
+  list.addEventListener("pointerdown", (e) => { tapAt = [e.clientX, e.clientY, Date.now()]; });
+  list.addEventListener("pointerup", (e) => {
+    if (KB.isOpen && tapAt && Math.hypot(e.clientX - tapAt[0], e.clientY - tapAt[1]) < 10 && Date.now() - tapAt[2] < 500) KB.hide();
+    tapAt = null;
+  });
+  list.addEventListener("touchmove", (e) => {                                   // or drag down into it
+    const t = e.touches[0]; if (KB.isOpen && t && t.clientY > window.innerHeight - KB.height + 12) KB.hide();
+  }, { passive: true });
 
   // ---------- pairing: the key comes from the QR code (in the link, or scanned in here) ----------
   function keyFrom(text) {
@@ -321,7 +424,6 @@
   const save = () => { store.set(P + "msgs", msgs.slice(-500)); store.set(P + "since", since); };
 
   // ---------- drawing the conversation ----------
-  const list = $("list");
   function when(ts) { return new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
   function dayOf(ts) {
     const d = new Date(ts), t = new Date(); const a = new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -439,7 +541,8 @@
     saveReqs(); renderReqs();
   }
   function showTab(t) {
-    tab = t; store.set("kc_tab", t);
+    tab = t; store.set("kc_tab", t); KB.hide();
+    $("app").classList.toggle("games", t === "games");
     $("list").hidden = t !== "chat"; document.querySelector("footer").hidden = t !== "chat"; reqsEl.hidden = t !== "requests";
     $("games").hidden = t !== "games";
     $("banner").hidden = !(!standalone && !store.get("kc_banner_hidden", false)) || t === "games";   // the table needs the room
@@ -609,15 +712,14 @@
   });
 
   // ---------- typing ----------
-  const box = $("box"), send = $("send");
-  function grow() { box.style.height = "auto"; box.style.height = Math.min(140, box.scrollHeight) + "px"; send.disabled = !box.value.trim(); }
-  box.addEventListener("input", grow);
+  const send = $("send");
+  send.addEventListener("pointerdown", (e) => e.preventDefault());
   send.addEventListener("click", () => {
     let text = box.value.trim(); if (!text) return;
     while (new TextEncoder().encode(text).length > MAX_BYTES) text = text.slice(0, -1);
     const id = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join("");
     const m = { id, from: "you", text, ts: Date.now(), status: "sending" };
-    msgs.push(m); box.value = ""; grow(); list.scrollTop = list.scrollHeight; post(m); box.focus();
+    msgs.push(m); box.value = ""; sendable(); render(); list.scrollTop = list.scrollHeight; post(m);   // the keyboard stays put
     Sounds.send();
   });
 
@@ -627,20 +729,30 @@
     try { await navigator.clipboard.writeText(ALERT); $("copy").textContent = "Copied"; }
     catch (e) { const r = document.createRange(); r.selectNodeContents($("alert-topic")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
   });
-  $("bell").addEventListener("click", () => { pushUI(); $("sheet-alerts").hidden = false; });
+  $("bell").addEventListener("click", () => { KB.hide(); pushUI(); $("sheet-alerts").hidden = false; });
   Sounds.enabled = store.get("kc_sounds", true);
-  const soundLabel = () => { $("sounds").textContent = "Sounds: " + (Sounds.enabled ? "on" : "off"); };
+  Sounds.keys = store.get("kc_keyclicks", true);
+  const soundLabel = () => {
+    $("sounds").textContent = "Sounds: " + (Sounds.enabled ? "on" : "off");
+    $("keyclicks").textContent = "Keyboard clicks: " + (Sounds.keys ? "on" : "off"); $("keyclicks").disabled = !Sounds.enabled;
+  };
   soundLabel();
   $("sounds").addEventListener("click", () => {
     Sounds.enabled = !Sounds.enabled; store.set("kc_sounds", Sounds.enabled); soundLabel();
     if (Sounds.enabled) setTimeout(() => Sounds.send(), 30);
   });
+  $("keyclicks").addEventListener("click", () => {
+    Sounds.keys = !Sounds.keys; store.set("kc_keyclicks", Sounds.keys); soundLabel();
+    if (Sounds.keys) setTimeout(() => Sounds.key("char"), 30);
+  });
   $("alerts-done").addEventListener("click", () => { $("sheet-alerts").hidden = true; store.set(P + "alerts", true); });
   $("repair").addEventListener("click", () => { $("sheet-alerts").hidden = true; $("sheet-nokey").hidden = false; });
-  $("rename").addEventListener("click", () => { $("sheet-alerts").hidden = true; $("name-in").value = name; $("sheet-name").hidden = false; });
+  function askName() { nameIn.value = name; $("sheet-name").hidden = false; nameIn.focus(); }
+  $("rename").addEventListener("click", () => { $("sheet-alerts").hidden = true; askName(); });
+  $("name-ok").addEventListener("pointerdown", (e) => e.preventDefault());
   $("name-ok").addEventListener("click", async () => {
-    const v = $("name-in").value.trim().slice(0, 24); if (!v) return;
-    const first = !name; name = v; store.set(P + "name", name); $("sheet-name").hidden = true;
+    const v = nameIn.value.trim().slice(0, 24); if (!v) return;
+    const first = !name; name = v; store.set(P + "name", name); KB.hide(); $("sheet-name").hidden = true;
     try { await publish({ kind: "hello", from: "you", name }); } catch (e) { }
     if (first) { pushUI(); $("sheet-alerts").hidden = false; }
   });
@@ -652,7 +764,7 @@
   showTab(tab);
   list.scrollTop = list.scrollHeight;
   pushUI();
-  if (!name) $("sheet-name").hidden = false;
+  if (!name) askName();
   document.addEventListener("visibilitychange", () => {
     const vis = document.visibilityState === "visible";
     pool.show(vis && tab === "games");

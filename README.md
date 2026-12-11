@@ -14,4 +14,8 @@ A private chat page between Kev's Raspberry Pi (Shimmer OS → Messages) and one
 - **Sounds** (`sounds.js`): a soft click when you switch tabs, and a rising bubble when a message goes or
   arrives, all made on the spot with Web Audio. "Sounds: on/off" is in the bell sheet. The iPhone's silent
   switch mutes them, and they start after your first tap in the app (an iPhone rule).
+- **Its own keyboard** (`keyboard.js`): typing uses an on-page keyboard laid out like the iPhone's (same key sizes and
+  rows, letters / 123 / #+= / emoji, shift and caps lock, automatic capitals, double-space full stop, hold delete,
+  hold space to move the cursor, hold the text box for Copy / Paste / Clear), in the chat's colours. The iPhone's keyboard
+  never opens, so the page stays pinned to the screen. "Keyboard clicks: on/off" is in the bell sheet.
 - Nothing about the conversation, the requests, the games or Kev's photo is stored in this repository.
