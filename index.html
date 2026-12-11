@@ -240,12 +240,14 @@
     <p class="fine">Kev's Pi only uses this if notifications above aren't on, and its alerts never contain the words.</p>
   </details>
   <button class="btn" id="alerts-done">Done</button>
+  <button class="btn ghost" id="sounds">Sounds: on</button>
   <button class="btn ghost" id="rename">Change my name</button>
   <button class="btn ghost" id="repair">Scan a new pairing code</button>
 </div></div>
 
 <script src="chatcrypto.js"></script>
 <script src="pool.js"></script>
+<script src="sounds.js"></script>
 <script>
 (async function () {
   const $ = (id) => document.getElementById(id);
@@ -447,9 +449,10 @@
     pool.show(t === "games" && document.visibilityState === "visible"); poolUI();
     chatBadge();
   }
-  $("tab-chat").addEventListener("click", () => showTab("chat"));
-  $("tab-reqs").addEventListener("click", () => showTab("requests"));
-  $("tab-games").addEventListener("click", () => showTab("games"));
+  const tabTap = (t) => { if (t !== tab) Sounds.tab(TABS.indexOf(t)); showTab(t); };     // a click as you switch
+  $("tab-chat").addEventListener("click", () => tabTap("chat"));
+  $("tab-reqs").addEventListener("click", () => tabTap("requests"));
+  $("tab-games").addEventListener("click", () => tabTap("games"));
   if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => {   // a notification was tapped
     if (e.data && TABS.includes(e.data.open)) showTab(e.data.open);
   });
@@ -511,6 +514,7 @@
       if (!msgs.find(m => m.id === o.id)) {
         msgs.push({ id: String(o.id).slice(0, 40), from: "kev", text: o.text.slice(0, 1500), ts: +o.ts || Date.now(), status: "received" });
         msgs.sort((a, b) => a.ts - b.ts);
+        if (document.visibilityState === "visible" && Date.now() - (+o.ts || Date.now()) < 120000) Sounds.receive();   // bubbles up
       }
       ackIds.push(o.id); clearTimeout(ackTimer); ackTimer = setTimeout(sendAcks, 1500);
     } else if (o.from === "kev" && kind === "ack") {
@@ -614,6 +618,7 @@
     const id = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join("");
     const m = { id, from: "you", text, ts: Date.now(), status: "sending" };
     msgs.push(m); box.value = ""; grow(); list.scrollTop = list.scrollHeight; post(m); box.focus();
+    Sounds.send();
   });
 
   // ---------- setup sheets ----------
@@ -623,6 +628,13 @@
     catch (e) { const r = document.createRange(); r.selectNodeContents($("alert-topic")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
   });
   $("bell").addEventListener("click", () => { pushUI(); $("sheet-alerts").hidden = false; });
+  Sounds.enabled = store.get("kc_sounds", true);
+  const soundLabel = () => { $("sounds").textContent = "Sounds: " + (Sounds.enabled ? "on" : "off"); };
+  soundLabel();
+  $("sounds").addEventListener("click", () => {
+    Sounds.enabled = !Sounds.enabled; store.set("kc_sounds", Sounds.enabled); soundLabel();
+    if (Sounds.enabled) setTimeout(() => Sounds.send(), 30);
+  });
   $("alerts-done").addEventListener("click", () => { $("sheet-alerts").hidden = true; store.set(P + "alerts", true); });
   $("repair").addEventListener("click", () => { $("sheet-alerts").hidden = true; $("sheet-nokey").hidden = false; });
   $("rename").addEventListener("click", () => { $("sheet-alerts").hidden = true; $("name-in").value = name; $("sheet-name").hidden = false; });

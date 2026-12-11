@@ -11,4 +11,7 @@ A private chat page between Kev's Raspberry Pi (Shimmer OS → Messages) and one
 - **Games tab**: 8-ball pool with Kev, a shot at a time (like the iMessage game apps). `pool.js` holds the
   table physics and rules, a line-for-line twin of `pool_engine.py` on the Pi; each move travels scrambled like
   everything else, with the shot and its result, and the other side replays it.
+- **Sounds** (`sounds.js`): a soft click when you switch tabs, and a rising bubble when a message goes or
+  arrives, all made on the spot with Web Audio. "Sounds: on/off" is in the bell sheet. The iPhone's silent
+  switch mutes them, and they start after your first tap in the app (an iPhone rule).
 - Nothing about the conversation, the requests, the games or Kev's photo is stored in this repository.
