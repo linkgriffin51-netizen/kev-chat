@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,6 +16,22 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <title>Kev</title>
+<script>
+// No zooming: the iPhone sometimes ignores the page's "don't zoom" setting, so stop the gestures themselves.
+(function () {
+  const stop = (e) => e.preventDefault();
+  ["gesturestart", "gesturechange", "gestureend"].forEach((ev) => document.addEventListener(ev, stop, { passive: false }));   // pinch
+  document.addEventListener("touchmove", (e) => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+  let last = 0;                                       // double tap: swallow the second tap's zoom, keep the tap itself
+  document.addEventListener("touchend", (e) => {
+    const now = Date.now(), quick = now - last < 320; last = now;
+    if (!quick || e.touches.length || (e.target.closest && e.target.closest(".kb, #pool"))) return;
+    e.preventDefault();
+    const b = e.target.closest && e.target.closest("button, a, label");
+    if (b && !b.disabled) b.click();
+  }, { passive: false });
+})();
+</script>
 <style>
   :root {
     --bg: #0c081a; --ink: #f0ecff; --muted: #a096c8; --card: #1e1838; --line: #2e2650;
@@ -23,7 +39,9 @@
     --good: #82e8b2; --bad: #ff6e8c;
     --ease: cubic-bezier(.2, .9, .25, 1);
   }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  /* no zooming anywhere: no double-tap zoom (manipulation), no pinch (pan-x pan-y where the browser understands it) */
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; touch-action: pan-x pan-y; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
     font: 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
   html, body { overflow: hidden; overscroll-behavior: none; }
@@ -176,7 +194,7 @@
   .req-divider { color: var(--muted); font-size: 12px; text-align: center; margin: 6px 0 12px; }
   /* ---------- text fields the page draws itself (so the iPhone keyboard never opens) ---------- */
   .kc-in { position: relative; cursor: text; white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: hidden;
-    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; touch-action: pan-x pan-y; }
   .kc-in:not(.multi) { white-space: pre; overflow: hidden; }
   .kc-in.multi { overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .kc-ph { color: #7f74a8; }
